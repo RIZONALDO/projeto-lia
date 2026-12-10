@@ -341,10 +341,12 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 @media (hover: none), (max-width: 700px){ .seta{display:none} .menu::before, .menu::after{width:40px} }
 @media (prefers-reduced-motion: reduce){ .menu::before, .menu::after, .seta{transition:none} }
 
+.menu::before, .menu::after, .seta{display:none !important}
+.nav a{padding:.35rem .6rem; font-size:.9rem}
 /* Celular: menu em botão que abre um painel com todas as seções. */
 .menu-btn, .menu-movel{display:none}
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
-@media (max-width: 700px){
+@media (max-width: 1180px){
   .nav{background:var(--surface); backdrop-filter:none}
   .nav .wrap{position:relative}
   .menu{display:none}
@@ -1081,7 +1083,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
   painel.addEventListener('click', function(e){ if (e.target.closest('a')) abrir(false); });
   document.addEventListener('click', function(e){ if (!painel.hidden && !painel.contains(e.target)) abrir(false); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') abrir(false); });
-  window.addEventListener('resize', function(){ if (window.innerWidth > 700) abrir(false); });
+  window.addEventListener('resize', function(){ if (window.innerWidth > 1180) abrir(false); });
 })();
 </script>
 
