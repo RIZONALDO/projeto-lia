@@ -295,60 +295,12 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 .expr .ex figcaption{font-size:.85rem; font-weight:500; color:var(--floresta); text-align:center}
 .expr .ph.sq{border-radius:22px 22px 22px 6px}
 
-/* Implementação: cronograma, linha de produção e tarefas por etapa. */
-.sub{margin:3rem 0 .4rem; font-size:1.55rem; position:relative; z-index:1}
-#implementacao .head + .sub{margin-top:0}
-.sub-lead{margin-bottom:1.25rem; max-width:62ch; position:relative; z-index:1}
-.gantt-wrap{overflow-x:auto; position:relative; z-index:1; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:1rem}
-.gantt{display:grid; gap:.45rem; min-width:720px}
-.g-row{display:grid; grid-template-columns:170px repeat(10, minmax(0,1fr)); gap:4px; align-items:center}
-.g-head .g-week{font-size:.72rem; letter-spacing:.08em; color:var(--muted); text-align:center; font-weight:500}
-.g-head .g-label{font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; color:var(--terracota)}
-.g-label{display:flex; align-items:center; gap:.5rem; font-weight:500; font-size:.95rem; grid-column:1}
-.g-label b{width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-family:var(--display); font-weight:400; font-size:.85rem; flex:none}
-.g-bar{grid-row:1; height:34px; border-radius:99px; display:flex; align-items:center; padding:0 .8rem; font-size:.8rem; font-weight:500; white-space:nowrap; overflow:hidden}
-.g-row > .g-bar{grid-row:auto}
-.linha{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:1rem; position:relative; z-index:1; counter-reset:none}
-.estacao{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:1.15rem 1.15rem 1rem; display:grid; gap:.45rem; align-content:start; position:relative}
-.estacao .e-num{width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:var(--floresta); color:#FFFFFF; font-family:var(--display); font-size:1rem}
-.estacao h4{margin:0; font-family:var(--display); font-weight:400; font-size:1.15rem; color:var(--floresta)}
-.estacao p{font-size:.95rem}
-.estacao dl{margin:.25rem 0 0; display:grid; gap:.35rem; font-size:.86rem; border-top:1px solid var(--line); padding-top:.6rem}
-.estacao dl div{display:grid; grid-template-columns:72px 1fr; gap:.5rem}
-.estacao dt{color:var(--terracota); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; padding-top:.15rem}
-.estacao dd{margin:0}
-.estacao:not(:last-child)::after{content:""; position:absolute; top:28px; right:-1rem; width:1rem; height:2px; background:var(--verde)}
-.linha .estacao:nth-child(4n)::after{display:none}
-.gate{margin-top:1.5rem; background:var(--floresta); color:#EEF4EE; border-radius:var(--r); padding:1.5rem 1.75rem; display:grid; gap:.5rem; position:relative; z-index:1}
-.gate h3{color:#FFFFFF; font-size:1.45rem}
-.gate .muted{color:#C9DCCD}
-.gate ul{margin:.4rem 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.5rem 1.5rem}
-.gate li{display:flex; gap:.6rem; align-items:flex-start}
-.gate li::before{content:""; flex:none; width:18px; height:18px; margin-top:.25rem; border-radius:5px; border:2px solid var(--amarelo)}
-.impls{display:grid; gap:1rem; position:relative; z-index:1}
-.impl{border-radius:var(--r); background:var(--surface); border:1px solid var(--c); overflow:hidden}
-.impl summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:.85rem; flex-wrap:wrap; padding:1rem 1.25rem; background:var(--c); color:var(--on)}
-.impl summary::-webkit-details-marker{display:none}
-.impl summary::after{content:"+"; margin-left:auto; font-size:1.4rem; line-height:1}
-.impl[open] summary::after{content:"−"}
-.i-num{font-family:var(--display); font-size:1.8rem; line-height:1}
-.i-nome{font-family:var(--display); font-size:1.35rem}
-.i-meta{font-size:.85rem; opacity:.9}
-.impl .tbl{border:0; border-radius:0}
-.impl td.num{font-weight:500; color:var(--floresta)}
-.impl table{table-layout:fixed; min-width:760px}
-.impl th:nth-child(1){width:76px}.impl th:nth-child(2){width:32%}.impl th:nth-child(3){width:14%}.impl th:nth-child(4){width:16%}.impl th:nth-child(5){width:12%}
-@media (max-width: 880px){
-  .linha{grid-template-columns:repeat(2, minmax(0,1fr))}
-  .linha .estacao:nth-child(4n)::after{display:block}
-  .linha .estacao:nth-child(2n)::after{display:none}
-  .gate ul{grid-template-columns:1fr}
-}
-@media (max-width: 520px){
-  .linha{grid-template-columns:1fr}
-  .estacao::after{display:none !important}
-  .impl summary{padding:.9rem 1rem}
-}
+/* Implementação: lista simples dos produtos em ordem. */
+.ordem table{min-width:560px}
+.ordem tr.grp th{background:var(--bg); color:var(--floresta); font-family:var(--display); font-weight:400; font-size:1.05rem; letter-spacing:0; text-transform:none; padding-top:1.1rem}
+.ordem tr.grp th span{font-family:var(--body); font-size:.82rem; color:var(--muted); margin-left:.5rem}
+.ordem td.num{width:3rem; color:var(--muted)}
+.nota{margin-top:1rem; max-width:70ch; position:relative; z-index:1}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 </style>
 
@@ -664,77 +616,47 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
   <div class="wrap">
     <div class="head">
       <p class="eyebrow">Implementação</p>
-      <h2>Como cada etapa sai do papel</h2>
-      <p class="lead">O detalhamento de execução: quando cada etapa acontece, o caminho que todo conteúdo percorre e as tarefas de cada etapa, com responsável, ferramenta e entrega. Prazos, responsáveis e tempos são <span class="tag ex">exemplo</span>.</p>
+      <h2>O que é produzido, onde e quando</h2>
+      <p class="lead">Cada produto na ordem em que é criado e publicado, com a rede onde vai ao ar. Semanas são <span class="tag ex">exemplo</span>.</p>
     </div>
-
-    <h3 class="sub">Cronograma de 10 semanas</h3>
-    <p class="muted sub-lead">As etapas 3 e 4 começam na mesma semana: a revelação abre a semana 6 e a história de origem começa logo depois.</p>
-    <div class="gantt-wrap"><div class="gantt" role="table" aria-label="Cronograma das etapas por semana">
-<div class="g-row g-head" role="row"><span class="g-label" role="columnheader">Etapa</span><span class="g-week" role="columnheader">S1</span><span class="g-week" role="columnheader">S2</span><span class="g-week" role="columnheader">S3</span><span class="g-week" role="columnheader">S4</span><span class="g-week" role="columnheader">S5</span><span class="g-week" role="columnheader">S6</span><span class="g-week" role="columnheader">S7</span><span class="g-week" role="columnheader">S8</span><span class="g-week" role="columnheader">S9</span><span class="g-week" role="columnheader">S10+</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#2C5F3A;color:#FFFFFF">1</b>Preparar</span><span class="g-bar" style="grid-column:2 / 6;background:#2C5F3A;color:#FFFFFF">Semanas 1 a 4</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#3E8C4E;color:#FFFFFF">2</b>Mistério</span><span class="g-bar" style="grid-column:6 / 7;background:#3E8C4E;color:#FFFFFF">Semana 5</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#984D26;color:#FFFFFF">3</b>Revelação</span><span class="g-bar" style="grid-column:7 / 8;background:#984D26;color:#FFFFFF">Semana 6</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#630003;color:#FFFFFF">4</b>Origem</span><span class="g-bar" style="grid-column:7 / 10;background:#630003;color:#FFFFFF">Semanas 6 a 8</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#C48D4C;color:#2B1B0B">5</b>Oficializar</span><span class="g-bar" style="grid-column:10 / 11;background:#C48D4C;color:#2B1B0B">Semana 9</span></div>
-<div class="g-row" role="row"><span class="g-label" role="rowheader"><b style="background:#F3B23E;color:#2B1B0B">6</b>Rotina</span><span class="g-bar" style="grid-column:11 / 12;background:#F3B23E;color:#2B1B0B">Contínua</span></div>
-</div></div>
-
-    <h3 class="sub">A linha de produção de cada conteúdo</h3>
-    <p class="muted sub-lead">Todo post ou vídeo da Lia passa por estas 8 estações, nesta ordem. Um conteúdo leva de 5 a 8 horas de trabalho somando todas elas.</p>
-    <ol class="linha">
-<li class="estacao"><span class="e-num">1</span><h4>Pauta</h4><p>Escolher a série, o tema e o objetivo</p><dl><div><dt>Quem</dt><dd>Comunicação</dd></div><div><dt>Tempo</dt><dd>15 min</dd></div><div><dt>Sai daqui</dt><dd>Título e objetivo</dd></div></dl></li>
-<li class="estacao"><span class="e-num">2</span><h4>Roteiro</h4><p>Escrever as falas da Lia e o versículo</p><dl><div><dt>Quem</dt><dd>Comunicação</dd></div><div><dt>Tempo</dt><dd>1 h</dd></div><div><dt>Sai daqui</dt><dd>Roteiro aprovado</dd></div></dl></li>
-<li class="estacao"><span class="e-num">3</span><h4>Imagem</h4><p>Gerar as cenas com a ficha como referência</p><dl><div><dt>Quem</dt><dd>Design · Nano Banana</dd></div><div><dt>Tempo</dt><dd>1 a 2 h</dd></div><div><dt>Sai daqui</dt><dd>Imagens 16:9, 4:5 e 9:16</dd></div></dl></li>
-<li class="estacao"><span class="e-num">4</span><h4>Voz</h4><p>Gravar as falas com a voz oficial</p><dl><div><dt>Quem</dt><dd>Voz da Lia</dd></div><div><dt>Tempo</dt><dd>30 min</dd></div><div><dt>Sai daqui</dt><dd>Áudio limpo</dd></div></dl></li>
-<li class="estacao"><span class="e-num">5</span><h4>Animação e edição</h4><p>Animar, montar com o áudio e pôr legendas</p><dl><div><dt>Quem</dt><dd>Edição · IA de vídeo e CapCut</dd></div><div><dt>Tempo</dt><dd>2 a 3 h</dd></div><div><dt>Sai daqui</dt><dd>Vídeo vertical final</dd></div></dl></li>
-<li class="estacao"><span class="e-num">6</span><h4>Revisão</h4><p>Conferir as regras da seção Cuidados</p><dl><div><dt>Quem</dt><dd>Comunicação e Diretoria</dd></div><div><dt>Tempo</dt><dd>30 min</dd></div><div><dt>Sai daqui</dt><dd>Aprovado ou volta ao passo certo</dd></div></dl></li>
-<li class="estacao"><span class="e-num">7</span><h4>Publicação</h4><p>Postar no dia e horário do calendário</p><dl><div><dt>Quem</dt><dd>Comunicação · Meta Business Suite</dd></div><div><dt>Tempo</dt><dd>15 min</dd></div><div><dt>Sai daqui</dt><dd>Conteúdo no ar</dd></div></dl></li>
-<li class="estacao"><span class="e-num">8</span><h4>Medição</h4><p>Anotar alcance, salvamentos e comentários em 7 dias</p><dl><div><dt>Quem</dt><dd>Comunicação · Planilha</dd></div><div><dt>Tempo</dt><dd>10 min</dd></div><div><dt>Sai daqui</dt><dd>Linha na planilha de métricas</dd></div></dl></li>
-</ol>
-
-    <div class="gate">
-      <h3>Pronto para publicar?</h3>
-      <p class="muted">Na estação 6, o conteúdo só segue se todas as respostas forem sim.</p>
-      <ul>
-        <li>A Lia está igual à ficha oficial (cores, colete, olhos)?</li>
-        <li>A voz é a voz oficial da Lia?</li>
-        <li>O versículo tem referência e está na tradução padrão?</li>
-        <li>Nenhum pedido de doação é dirigido a crianças?</li>
-        <li>Pessoas indígenas aparecem com respeito e com autorização?</li>
-        <li>Ilustração realista gerada por IA está identificada como ilustração?</li>
-        <li>Tem legenda no vídeo e descrição na imagem?</li>
-      </ul>
-    </div>
-
-    <h3 class="sub">Tarefas de cada etapa</h3>
-    <p class="muted sub-lead">Os códigos ajudam a acompanhar no grupo da equipe: “a 1.4 ficou pronta”.</p>
-    <div class="impls">
-<details class="impl" style="--c:#2C5F3A;--on:#FFFFFF" open>
-<summary><span class="i-num">1</span><span class="i-nome">Preparar</span><span class="i-meta">Semanas 1 a 4 · 8 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">1.1</td><td>Apresentar a Lia à diretoria e aprovar como mascote oficial</td><td>Diretoria</td><td>Reunião</td><td>1</td><td>Ata com a aprovação</td></tr><tr><td class="num">1.2</td><td>Apresentar o projeto ao Apoiaco e à liderança da aldeia Bona e pedir autorização</td><td>Diretoria</td><td>Visita ou chamada</td><td>1 e 2</td><td>Termo de autorização assinado</td></tr><tr><td class="num">1.3</td><td>Confirmar com a aldeia a grafia de “kunoro” e do nome do cuidador</td><td>Comunicação</td><td>Conversa com a liderança</td><td>2</td><td>Grafias confirmadas</td></tr><tr><td class="num">1.4</td><td>Fechar a ficha 3D: asa amarela, cílios, óculos de aviadora</td><td>Design</td><td>Nano Banana</td><td>2 e 3</td><td>Ficha em 4 vistas e 8 expressões</td></tr><tr><td class="num">1.5</td><td>Testar 3 vozes e escolher a oficial</td><td>Comunicação</td><td>Gravação ou voz de IA</td><td>3</td><td>Amostra de 30 s aprovada</td></tr><tr><td class="num">1.6</td><td>Montar o banco de arquivos da Lia</td><td>Comunicação</td><td>Google Drive</td><td>3</td><td>Pasta com ficha, expressões, logos, paleta e fontes</td></tr><tr><td class="num">1.7</td><td>Produzir os 8 conteúdos de lançamento pela linha de produção</td><td>Comunicação e Design</td><td>Linha de produção</td><td>3 e 4</td><td>8 conteúdos prontos e revisados</td></tr><tr><td class="num">1.8</td><td>Revisão final e aprovação do lançamento</td><td>Diretoria</td><td>Reunião</td><td>4</td><td>Lançamento liberado</td></tr></tbody></table></div>
-</details>
-<details class="impl" style="--c:#3E8C4E;--on:#FFFFFF" open>
-<summary><span class="i-num">2</span><span class="i-nome">Mistério</span><span class="i-meta">Semana 5 · 5 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">2.1</td><td>Post com a foto real: “Quem é essa arara da aldeia Bona?”</td><td>Comunicação</td><td>Instagram e Facebook</td><td>5 (segunda)</td><td>1 post</td></tr><tr><td class="num">2.2</td><td>Stories com detalhe da Lia 3D: só o olho</td><td>Comunicação</td><td>Instagram</td><td>5 (quarta)</td><td>2 Stories</td></tr><tr><td class="num">2.3</td><td>Enquete: “Qual será o nome dela?”</td><td>Comunicação</td><td>Stories</td><td>5 (quinta)</td><td>Enquete no ar</td></tr><tr><td class="num">2.4</td><td>Post com detalhe da asa e contagem para a revelação</td><td>Comunicação</td><td>Instagram e Facebook</td><td>5 (sexta)</td><td>1 post</td></tr><tr><td class="num">2.5</td><td>Responder comentários e anotar palpites</td><td>Comunicação</td><td>Caixa de mensagens</td><td>5</td><td>Lista de palpites para usar na revelação</td></tr></tbody></table></div>
-</details>
-<details class="impl" style="--c:#984D26;--on:#FFFFFF" open>
-<summary><span class="i-num">3</span><span class="i-nome">Revelação</span><span class="i-meta">Semana 6 (1 dia) · 5 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">3.1</td><td>Editar o vídeo “A Lia de verdade” com a arara real e o Apoiaco</td><td>Edição</td><td>CapCut</td><td>6</td><td>Vídeo de 60 s</td></tr><tr><td class="num">3.2</td><td>Finalizar o vídeo de 8 s em que a Lia explica o nome</td><td>Edição</td><td>IA de vídeo e CapCut</td><td>6</td><td>Vídeo de 8 s</td></tr><tr><td class="num">3.3</td><td>Publicar os dois vídeos às 18 h</td><td>Comunicação</td><td>Meta Business Suite e YouTube</td><td>6 (dia D)</td><td>Vídeos no ar</td></tr><tr><td class="num">3.4</td><td>Enviar para grupos de igrejas e apoiadores</td><td>Diretoria</td><td>WhatsApp</td><td>6 (dia D)</td><td>Mensagem enviada</td></tr><tr><td class="num">3.5</td><td>Acompanhar comentários nas primeiras 24 h</td><td>Comunicação</td><td>Instagram e Facebook</td><td>6</td><td>Comentários respondidos</td></tr></tbody></table></div>
-</details>
-<details class="impl" style="--c:#630003;--on:#FFFFFF" open>
-<summary><span class="i-num">4</span><span class="i-nome">História de origem</span><span class="i-meta">Semanas 6 a 8 · 6 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">4.1</td><td>Capítulo 1: Kunoro, na aldeia Bona</td><td>Comunicação</td><td>Linha de produção</td><td>6</td><td>Carrossel ou vídeo de 30 s</td></tr><tr><td class="num">4.2</td><td>Capítulo 2: O cuidado que faz renascer</td><td>Comunicação</td><td>Linha de produção</td><td>7</td><td>Carrossel ou vídeo de 30 s</td></tr><tr><td class="num">4.3</td><td>Capítulo 3: O dia em que o avião chegou</td><td>Comunicação</td><td>Linha de produção</td><td>7</td><td>Carrossel ou vídeo de 30 s</td></tr><tr><td class="num">4.4</td><td>Capítulo 4: Um nome de aliança</td><td>Comunicação</td><td>Linha de produção</td><td>8</td><td>Carrossel ou vídeo de 30 s</td></tr><tr><td class="num">4.5</td><td>Capítulo 5: A porta-voz</td><td>Comunicação</td><td>Linha de produção</td><td>8</td><td>Carrossel ou vídeo de 30 s</td></tr><tr><td class="num">4.6</td><td>Juntar os 5 capítulos num vídeo único</td><td>Edição</td><td>CapCut</td><td>8</td><td>Vídeo de 2 min</td></tr></tbody></table></div>
-</details>
-<details class="impl" style="--c:#C48D4C;--on:#2B1B0B" open>
-<summary><span class="i-num">5</span><span class="i-nome">Oficializar</span><span class="i-meta">Semana 9 · 6 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">5.1</td><td>Colocar a Lia no site: página inicial, páginas internas e página de erro</td><td>Site</td><td>WordPress e Elementor</td><td>9</td><td>Site atualizado</td></tr><tr><td class="num">5.2</td><td>Criar a página Lia Kids</td><td>Site</td><td>WordPress e Elementor</td><td>9</td><td>Página no ar</td></tr><tr><td class="num">5.3</td><td>Criar as versões do logo com a Lia</td><td>Design</td><td>Editor de imagem</td><td>9</td><td>Logo horizontal e vertical</td></tr><tr><td class="num">5.4</td><td>Montar o kit do domingo missionário</td><td>Comunicação</td><td>Canva</td><td>9</td><td>Vídeo de 2 min, roteiro de aula e desenho para colorir</td></tr><tr><td class="num">5.5</td><td>Criar as figurinhas da Lia</td><td>Design</td><td>WhatsApp</td><td>9</td><td>8 figurinhas</td></tr><tr><td class="num">5.6</td><td>Enviar o kit às igrejas parceiras</td><td>Diretoria</td><td>E-mail e WhatsApp</td><td>9</td><td>Kit enviado</td></tr></tbody></table></div>
-</details>
-<details class="impl" style="--c:#F3B23E;--on:#2B1B0B" open>
-<summary><span class="i-num">6</span><span class="i-nome">Rotina</span><span class="i-meta">Semana 10 em diante · 5 tarefas</span></summary>
-<div class="tbl"><table><thead><tr><th>Código</th><th>Tarefa</th><th>Quem</th><th>Ferramenta</th><th>Semana</th><th>Entrega</th></tr></thead><tbody><tr><td class="num">6.1</td><td>Reunião de pauta do mês</td><td>Comunicação</td><td>Planilha de pauta</td><td>1ª semana do mês</td><td>16 pautas definidas</td></tr><tr><td class="num">6.2</td><td>Produzir os conteúdos da semana pela linha de produção</td><td>Comunicação e Design</td><td>Linha de produção</td><td>Toda semana</td><td>4 conteúdos</td></tr><tr><td class="num">6.3</td><td>Agendar e publicar conforme o calendário</td><td>Comunicação</td><td>Meta Business Suite</td><td>Toda semana</td><td>Publicações no ar</td></tr><tr><td class="num">6.4</td><td>Relatório de resultados do mês</td><td>Comunicação</td><td>Planilha de métricas</td><td>Fim do mês</td><td>Relatório de 1 página</td></tr><tr><td class="num">6.5</td><td>Revisão com a diretoria</td><td>Diretoria</td><td>Reunião</td><td>A cada 3 meses</td><td>Ajustes no plano</td></tr></tbody></table></div>
-</details>
-    </div>
+    <div class="tbl ordem"><table>
+      <thead><tr><th>Nº</th><th>Produto</th><th>Onde</th><th>Quando</th></tr></thead>
+      <tbody>
+<tr class="grp"><th colspan="4">Etapa 1 · Preparar <span>Semanas 1 a 4</span></th></tr>
+<tr><td class="num">1</td><td>Aprovação da diretoria</td><td>Interno</td><td>Semana 1</td></tr>
+<tr><td class="num">2</td><td>Autorização do Apoiaco e da aldeia Bona</td><td>Interno</td><td>Semanas 1 e 2</td></tr>
+<tr><td class="num">3</td><td>Ficha 3D final e 8 expressões</td><td>Interno</td><td>Semanas 2 e 3</td></tr>
+<tr><td class="num">4</td><td>Voz oficial da Lia</td><td>Interno</td><td>Semana 3</td></tr>
+<tr><td class="num">5</td><td>Destaque “Lia” e capa no perfil do Instagram</td><td>Instagram</td><td>Semana 4</td></tr>
+<tr class="grp"><th colspan="4">Etapa 2 · Mistério <span>Semana 5</span></th></tr>
+<tr><td class="num">6</td><td>Post com a foto real: “Quem é essa arara?”</td><td>Instagram (feed) e Facebook</td><td>Segunda</td></tr>
+<tr><td class="num">7</td><td>Stories com o olho da Lia</td><td>Instagram (Stories)</td><td>Quarta</td></tr>
+<tr><td class="num">8</td><td>Enquete “Qual será o nome dela?”</td><td>Instagram (Stories)</td><td>Quinta</td></tr>
+<tr><td class="num">9</td><td>Post com a asa e contagem regressiva</td><td>Instagram (feed) e Facebook</td><td>Sexta</td></tr>
+<tr class="grp"><th colspan="4">Etapa 3 · Revelação <span>Semana 6</span></th></tr>
+<tr><td class="num">10</td><td>Vídeo “A Lia de verdade”, 60 s</td><td>Instagram (Reels), Facebook e YouTube Shorts</td><td>Dia D, 18 h</td></tr>
+<tr><td class="num">11</td><td>Vídeo da Lia explicando o nome, 8 s</td><td>Instagram (Reels) e Status do WhatsApp</td><td>Dia D, logo depois</td></tr>
+<tr class="grp"><th colspan="4">Etapa 4 · História de origem <span>Semanas 6 a 8</span></th></tr>
+<tr><td class="num">12</td><td>Capítulo 1: Kunoro, na aldeia Bona</td><td>Instagram (carrossel)</td><td>Semana 6</td></tr>
+<tr><td class="num">13</td><td>Capítulo 2: O cuidado que faz renascer</td><td>Instagram (carrossel)</td><td>Semana 7</td></tr>
+<tr><td class="num">14</td><td>Capítulo 3: O dia em que o avião chegou</td><td>Instagram (Reels)</td><td>Semana 7</td></tr>
+<tr><td class="num">15</td><td>Capítulo 4: Um nome de aliança</td><td>Instagram (carrossel)</td><td>Semana 8</td></tr>
+<tr><td class="num">16</td><td>Capítulo 5: A porta-voz</td><td>Instagram (Reels)</td><td>Semana 8</td></tr>
+<tr><td class="num">17</td><td>A história completa, 2 min</td><td>YouTube e Instagram (Reels)</td><td>Fim da semana 8</td></tr>
+<tr class="grp"><th colspan="4">Etapa 5 · Oficializar <span>Semana 9</span></th></tr>
+<tr><td class="num">18</td><td>Lia no site e página Lia Kids</td><td>aliancadeesperanca.org</td><td>Semana 9</td></tr>
+<tr><td class="num">19</td><td>Logo da Aliança com a Lia</td><td>Site e redes</td><td>Semana 9</td></tr>
+<tr><td class="num">20</td><td>Figurinhas da Lia</td><td>WhatsApp</td><td>Semana 9</td></tr>
+<tr><td class="num">21</td><td>Kit do domingo missionário</td><td>E-mail e WhatsApp das igrejas</td><td>Semana 9</td></tr>
+<tr class="grp"><th colspan="4">Etapa 6 · Rotina <span>Semana 10 em diante</span></th></tr>
+<tr><td class="num">22</td><td>Ore Comigo</td><td>Instagram (Stories)</td><td>Toda segunda</td></tr>
+<tr><td class="num">23</td><td>Você Sabia? ou Conhecendo a Equipe</td><td>Instagram (carrossel) e Facebook</td><td>Toda quarta</td></tr>
+<tr><td class="num">24</td><td>Diário de Bordo ou Missão Possível</td><td>Instagram (Reels), Facebook e YouTube Shorts</td><td>Toda sexta</td></tr>
+<tr><td class="num">25</td><td>Versículo em Voo</td><td>Instagram (feed) e Facebook</td><td>Todo domingo</td></tr>
+<tr><td class="num">26</td><td>Lia Pergunta</td><td>Instagram (Stories)</td><td>1 vez por mês</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted nota">Redes da Aliança: Instagram <strong>@aliancadeesperanca</strong> (principal), Facebook, YouTube e WhatsApp. A Lia publica no perfil da Aliança; um perfil próprio para ela fica para depois do lançamento, se fizer sentido.</p>
   </div>
 </section>
 
