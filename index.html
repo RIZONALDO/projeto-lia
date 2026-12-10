@@ -58,7 +58,8 @@ a{color:var(--rio)}
 .nav{position:sticky; top:env(safe-area-inset-top,0px); z-index:9; background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex; align-items:center; gap:1rem; padding-block:.55rem}
 .brand{font-family:var(--display); color:var(--floresta); white-space:nowrap; display:flex; align-items:center; gap:.55rem; font-size:1.15rem}
-.brand .selo{display:block; flex:none; width:46px; height:46px; border-radius:50%}
+.nav .brand{flex:none}
+.brand .selo{display:block; flex:none; width:46px; height:46px; max-width:none; aspect-ratio:1/1; object-fit:contain; border-radius:50%}
 .nav .brand .penas{display:block; flex:none; width:34px; height:34px}
 footer .brand .penas{display:block; flex:none; width:48px; height:48px}
 footer .brand{display:flex; align-items:center; gap:.6rem}
