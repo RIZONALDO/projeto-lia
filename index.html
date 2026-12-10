@@ -325,6 +325,20 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 .regras li::marker{color:var(--vinho)}
 @media (max-width: 880px){ .mr-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
 @media (max-width: 520px){ .mr-grid{grid-template-columns:1fr} }
+
+/* Menu com mais itens que a tela: degradê e setas nas pontas. */
+.menu{position:relative; flex:1; min-width:0; display:flex; align-items:center}
+.menu ul{flex:1}
+.menu::before, .menu::after{content:""; position:absolute; top:0; bottom:0; width:56px; pointer-events:none; opacity:0; transition:opacity .2s; z-index:1}
+.menu::before{left:0; background:linear-gradient(to right, var(--surface) 35%, transparent)}
+.menu::after{right:0; background:linear-gradient(to left, var(--surface) 35%, transparent)}
+.menu.tem-esq::before, .menu.tem-dir::after{opacity:1}
+.seta{position:absolute; top:50%; transform:translateY(-50%); z-index:2; width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--floresta); font-size:1.2rem; line-height:1; display:grid; place-items:center; padding:0 0 2px; cursor:pointer; opacity:0; pointer-events:none; transition:opacity .2s; box-shadow:0 2px 8px -3px color-mix(in srgb, var(--floresta) 50%, transparent)}
+.seta.esq{left:0}
+.seta.dir{right:0}
+.menu.tem-esq .seta.esq, .menu.tem-dir .seta.dir{opacity:1; pointer-events:auto}
+.seta:hover{background:var(--mata)}
+@media (prefers-reduced-motion: reduce){ .menu::before, .menu::after, .seta{transition:none} }
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 </style>
 
@@ -339,7 +353,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 <nav class="nav" aria-label="Seções">
   <div class="wrap">
     <div class="brand"><img class="selo" src="img/lia-selo.png" alt="" width="46" height="46"><span>Projeto Lia</span></div>
-    <ul>
+    <div class="menu"><button class="seta esq" type="button" aria-label="Ver itens anteriores do menu" tabindex="-1">‹</button><ul>
       <li><a href="#projeto">Projeto</a></li>
       <li><a href="#historia">História</a></li>
       <li><a href="#lia">A Lia</a></li>
@@ -352,7 +366,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
       <li><a href="#pendencias">Pendências</a></li>
       <li><a href="#glossario">Glossário</a></li>
       <li><a href="#implementacao">Implementação</a></li>
-    </ul>
+    </ul><button class="seta dir" type="button" aria-label="Ver mais itens do menu" tabindex="-1">›</button></div>
   </div>
 </nav>
 
@@ -995,6 +1009,25 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
   window.addEventListener('scroll', function(){ if (!pendente){ pendente = true; requestAnimationFrame(function(){ pendente = false; verificar(); }); } }, { passive: true });
   window.addEventListener('resize', verificar);
   verificar();
+})();
+</script>
+
+<script>
+/* Mostra degradê e seta quando o menu tem itens escondidos de um lado. */
+(function(){
+  var menu = document.querySelector('.menu'); if (!menu) return;
+  var lista = menu.querySelector('ul');
+  function atualizar(){
+    var max = lista.scrollWidth - lista.clientWidth;
+    menu.classList.toggle('tem-esq', lista.scrollLeft > 4);
+    menu.classList.toggle('tem-dir', lista.scrollLeft < max - 4);
+  }
+  menu.querySelector('.seta.esq').addEventListener('click', function(){ lista.scrollBy({ left: -lista.clientWidth * 0.6, behavior: 'smooth' }); });
+  menu.querySelector('.seta.dir').addEventListener('click', function(){ lista.scrollBy({ left: lista.clientWidth * 0.6, behavior: 'smooth' }); });
+  lista.addEventListener('scroll', atualizar, { passive: true });
+  window.addEventListener('resize', atualizar);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(atualizar);
+  atualizar();
 })();
 </script>
 
