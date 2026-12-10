@@ -67,6 +67,9 @@ footer .brand{display:flex; align-items:center; gap:.6rem}
 .nav ul::-webkit-scrollbar{display:none}
 .nav a{display:block; padding:.35rem .7rem; border-radius:99px; color:var(--muted); text-decoration:none; font-size:.92rem; font-weight:400; white-space:nowrap}
 .nav a:hover{background:var(--mata); color:var(--floresta)}
+.nav a.ativo{background:var(--floresta); color:#FFFFFF}
+.nav a.ativo:hover{background:var(--floresta); color:#FFFFFF}
+
 
 /* rio entre seções */
 .river-div{display:block; width:100%; height:46px; margin:0}
@@ -961,6 +964,37 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
       try { localStorage.setItem('lia-pendencias', JSON.stringify(saved)); } catch(e) {}
     });
   });
+})();
+</script>
+
+<script>
+/* Destaca no menu a seção que está na tela. */
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav ul a[href^="#"]'));
+  var lista = document.querySelector('.nav ul');
+  var secoes = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
+  var atual = null;
+  function marcar(i){
+    if (i === atual) return;
+    atual = i;
+    links.forEach(function(a, j){ a.classList.toggle('ativo', j === i); if (j === i) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); });
+    if (i !== null && lista) {
+      var a = links[i];
+      var alvo = a.offsetLeft - (lista.clientWidth - a.offsetWidth) / 2;
+      lista.scrollTo({ left: Math.max(0, alvo), behavior: 'smooth' });
+    }
+  }
+  function verificar(){
+    var linha = (document.querySelector('.nav') ? document.querySelector('.nav').offsetHeight : 60) + window.innerHeight * 0.25;
+    var escolhido = null;
+    secoes.forEach(function(sec, i){ if (sec && sec.getBoundingClientRect().top <= linha) escolhido = i; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) escolhido = secoes.length - 1;
+    marcar(escolhido);
+  }
+  var pendente = false;
+  window.addEventListener('scroll', function(){ if (!pendente){ pendente = true; requestAnimationFrame(function(){ pendente = false; verificar(); }); } }, { passive: true });
+  window.addEventListener('resize', verificar);
+  verificar();
 })();
 </script>
 
