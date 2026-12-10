@@ -338,6 +338,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 .seta.dir{right:0}
 .menu.tem-esq .seta.esq, .menu.tem-dir .seta.dir{opacity:1; pointer-events:auto}
 .seta:hover{background:var(--mata)}
+@media (hover: none), (max-width: 700px){ .seta{display:none} .menu::before, .menu::after{width:40px} }
 @media (prefers-reduced-motion: reduce){ .menu::before, .menu::after, .seta{transition:none} }
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 </style>
