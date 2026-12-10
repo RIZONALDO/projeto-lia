@@ -305,6 +305,22 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 .eps td.fala{font-family:var(--quote); color:var(--floresta)}
 .eps th:nth-child(2), .eps td:nth-child(2){width:34%}
 .nota{margin-top:1rem; max-width:70ch; position:relative; z-index:1}
+
+/* Lia no mundo real: espaços para fotos reais com a Lia inserida. */
+.mr-grid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:1.25rem; position:relative; z-index:1}
+.mr-grid > *{min-width:0}
+.mr-card{display:grid; gap:.4rem; align-content:start}
+.mr-card h4{margin:.35rem 0 0; font-family:var(--display); font-weight:400; font-size:1.15rem; color:var(--floresta)}
+.mr-card p{font-size:.95rem; color:var(--muted)}
+.ph.mr{aspect-ratio:4/5; border-radius:var(--r)}
+.mr-info{margin-top:3rem; gap:2.5rem}
+.mr-info h3{margin-bottom:.75rem}
+.passos{margin:0 0 1rem; padding-left:1.2rem; display:grid; gap:.45rem}
+.passos li::marker{color:var(--terracota); font-weight:500}
+.regras{margin:0; padding-left:1.1rem; display:grid; gap:.45rem}
+.regras li::marker{color:var(--vinho)}
+@media (max-width: 880px){ .mr-grid{grid-template-columns:repeat(2, minmax(0,1fr))} }
+@media (max-width: 520px){ .mr-grid{grid-template-columns:1fr} }
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 </style>
 
@@ -327,6 +343,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
       <li><a href="#conteudo">Conteúdo</a></li>
       <li><a href="#site">Site</a></li>
       <li><a href="#porta-voz">Porta-voz</a></li>
+      <li><a href="#mundo-real">Mundo real</a></li>
       <li><a href="#cuidados">Cuidados</a></li>
       <li><a href="#pendencias">Pendências</a></li>
       <li><a href="#glossario">Glossário</a></li>
@@ -756,6 +773,47 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 </section>
 
 <svg class="river-div" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C150 44 300 4 450 24 S750 44 900 24 S1100 4 1200 26"/><path d="M0 28 C150 50 300 10 450 30 S750 50 900 30 S1100 10 1200 32"/></svg>
+
+<section id="mundo-real" class="mata">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Lia no mundo real</p>
+      <h2>A personagem 3D junto de fotos e pessoas reais</h2>
+      <p class="lead">A Lia é desenhada, mas a missão é real. Colocar a Lia dentro de fotos reais do avião, do hangar e da equipe mostra que ela faz parte do dia a dia da Aliança.</p>
+    </div>
+    <div class="mr-grid">
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>Na asa do avião</strong>Foto real no hangar ou na pista</div><h4>Na asa do avião</h4><p>Lia pousada na asa do avião da missão, com o piloto ao lado</p></div>
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>No hangar</strong>Foto real da equipe em Macapá</div><h4>No hangar</h4><p>Lia ajudando a equipe a carregar caixas de remédio e material escolar</p></div>
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>Na escola dominical</strong>Foto real com autorização dos pais</div><h4>Na escola dominical</h4><p>Lia contando uma história para as crianças de uma igreja parceira</p></div>
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>Conhecendo a Equipe</strong>Retrato real de cada membro</div><h4>Conhecendo a Equipe</h4><p>Lia ao lado de cada missionário, como no episódio do Daniel com o avião</p></div>
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>Em eventos</strong>Foto real do evento</div><h4>Em eventos</h4><p>Lia em totem ou pelúcia, com visitantes tirando foto</p></div>
+      <div class="mr-card"><div class="ph mr"><svg><use href="#cam"/></svg><strong>Sobre a floresta</strong>Foto real tirada em voo, sem pessoas</div><h4>Sobre a floresta</h4><p>Lia voando sobre o rio e a floresta vistos da janela do avião</p></div>
+    </div>
+
+    <div class="grid g2 mr-info">
+      <div>
+        <h3>Como fazer</h3>
+        <ol class="passos">
+          <li>Fotografar a cena real deixando um espaço livre onde a Lia vai entrar.</li>
+          <li>Enviar a foto real e a ficha da Lia ao Nano Banana e pedir para inserir a personagem.</li>
+          <li>Conferir o tamanho: a Lia tem o tamanho de uma arara de verdade, cerca de 85 cm do bico à cauda.</li>
+          <li>Conferir luz e sombra: a luz na Lia vem do mesmo lado da luz da foto, e ela faz sombra onde pousa.</li>
+          <li>Revisar com a pergunta: as pessoas da foto continuam exatamente como eram?</li>
+        </ol>
+        <p class="muted">Pedido de exemplo: <span class="serif">“Insira a personagem da imagem 2 nesta foto (imagem 1), pousada na asa do avião. Mantenha a foto e as pessoas exatamente como estão, use a mesma luz, faça sombra realista e deixe a Lia do tamanho de uma arara de verdade.”</span></p>
+      </div>
+      <div>
+        <h3>Regras</h3>
+        <ul class="regras">
+          <li>Toda pessoa na foto autorizou o uso da imagem. Crianças, com autorização dos pais.</li>
+          <li>A Lia entra na foto; as pessoas não são alteradas, apagadas nem inventadas.</li>
+          <li>Fotos em aldeias só com autorização da liderança e das famílias.</li>
+          <li>A foto real é guardada sem edição, junto da versão com a Lia.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section id="cuidados" class="areia">
   <div class="wrap">
