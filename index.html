@@ -340,6 +340,25 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 .seta:hover{background:var(--mata)}
 @media (hover: none), (max-width: 700px){ .seta{display:none} .menu::before, .menu::after{width:40px} }
 @media (prefers-reduced-motion: reduce){ .menu::before, .menu::after, .seta{transition:none} }
+
+/* Celular: menu em botão que abre um painel com todas as seções. */
+.menu-btn, .menu-movel{display:none}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+@media (max-width: 700px){
+  .nav{background:var(--surface); backdrop-filter:none}
+  .nav .wrap{position:relative}
+  .menu{display:none}
+  .menu-btn{display:flex; align-items:center; gap:.7rem; margin-left:auto; height:42px; padding:0 .55rem 0 1rem; border-radius:99px; border:1px solid var(--line); background:var(--surface); color:var(--floresta); font:500 .95rem/1 var(--body); cursor:pointer}
+  .menu-btn[aria-expanded="true"]{background:var(--floresta); color:#FFFFFF; border-color:var(--floresta)}
+  .ham{width:30px; height:30px; border-radius:50%; background:var(--mata); display:grid; place-content:center; gap:3px}
+  .menu-btn[aria-expanded="true"] .ham{background:rgba(255,255,255,.18)}
+  .ham i{display:block; width:14px; height:2px; border-radius:2px; background:currentColor}
+  .menu-movel{display:block; position:absolute; left:0; right:0; top:100%; background:var(--surface); border-bottom:1px solid var(--line); box-shadow:0 18px 30px -20px color-mix(in srgb, var(--floresta) 55%, transparent); padding:.75rem max(16px, env(safe-area-inset-right,0px)) 1rem max(16px, env(safe-area-inset-left,0px))}
+  .menu-movel[hidden]{display:none !important}
+  .menu-movel ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:.5rem}
+  .menu-movel a{display:block; padding:.75rem .9rem; border-radius:12px; background:var(--bg); color:var(--fg); text-decoration:none; font-size:1rem; font-weight:500}
+  .menu-movel a.ativo{background:var(--floresta); color:#FFFFFF}
+}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 </style>
 
@@ -368,6 +387,23 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
       <li><a href="#glossario">Glossário</a></li>
       <li><a href="#implementacao">Implementação</a></li>
     </ul><button class="seta dir" type="button" aria-label="Ver mais itens do menu" tabindex="-1">›</button></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-movel"><span class="menu-atual">Seções</span><span class="ham" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Abrir menu</span></button>
+    <div id="menu-movel" class="menu-movel" hidden>
+      <ul>
+      <li><a href="#projeto">Projeto</a></li>
+      <li><a href="#historia">História</a></li>
+      <li><a href="#lia">A Lia</a></li>
+      <li><a href="#etapas">Etapas</a></li>
+      <li><a href="#conteudo">Conteúdo</a></li>
+      <li><a href="#site">Site</a></li>
+      <li><a href="#porta-voz">Porta-voz</a></li>
+      <li><a href="#mundo-real">Mundo real</a></li>
+      <li><a href="#cuidados">Cuidados</a></li>
+      <li><a href="#pendencias">Pendências</a></li>
+      <li><a href="#glossario">Glossário</a></li>
+      <li><a href="#implementacao">Implementação</a></li>
+      </ul>
+    </div>
   </div>
 </nav>
 
@@ -985,7 +1021,7 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
 <script>
 /* Destaca no menu a seção que está na tela. */
 (function(){
-  var links = Array.prototype.slice.call(document.querySelectorAll('.nav ul a[href^="#"]'));
+  var links = Array.prototype.slice.call(document.querySelectorAll('.menu ul a[href^="#"]'));
   var lista = document.querySelector('.nav ul');
   var secoes = links.map(function(a){ return document.getElementById(a.getAttribute('href').slice(1)); });
   var atual = null;
@@ -993,6 +1029,9 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
     if (i === atual) return;
     atual = i;
     links.forEach(function(a, j){ a.classList.toggle('ativo', j === i); if (j === i) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); });
+    var href = i !== null ? links[i].getAttribute('href') : null;
+    document.querySelectorAll('.menu-movel a').forEach(function(a){ a.classList.toggle('ativo', a.getAttribute('href') === href); });
+    var rotulo = document.querySelector('.menu-atual'); if (rotulo) rotulo.textContent = i !== null ? links[i].textContent : 'Seções';
     if (i !== null && lista) {
       var a = links[i];
       var alvo = a.offsetLeft - (lista.clientWidth - a.offsetWidth) / 2;
@@ -1029,6 +1068,20 @@ footer .brand{color:#FFFFFF; font-size:1.3rem}
   window.addEventListener('resize', atualizar);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(atualizar);
   atualizar();
+})();
+</script>
+
+<script>
+/* Abre e fecha o painel de seções no celular. */
+(function(){
+  var btn = document.querySelector('.menu-btn'), painel = document.getElementById('menu-movel');
+  if (!btn || !painel) return;
+  function abrir(sim){ painel.hidden = !sim; btn.setAttribute('aria-expanded', sim ? 'true' : 'false'); }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); abrir(painel.hidden); });
+  painel.addEventListener('click', function(e){ if (e.target.closest('a')) abrir(false); });
+  document.addEventListener('click', function(e){ if (!painel.hidden && !painel.contains(e.target)) abrir(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') abrir(false); });
+  window.addEventListener('resize', function(){ if (window.innerWidth > 700) abrir(false); });
 })();
 </script>
 
