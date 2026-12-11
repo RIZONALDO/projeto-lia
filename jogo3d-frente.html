@@ -844,7 +844,7 @@ new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
 const audio = { ctx: null, geral: null, musicaGanho: null, moeda: null, musica: null, fonte: null, mudo: false };
 try { audio.mudo = localStorage.getItem('lia-som') === 'mudo'; } catch (e) {}
 const baixar = (url) => fetch(url).then(r => r.arrayBuffer()).catch(() => null);
-const brutoMoeda = baixar('sons/moeda.m4a'), brutoMusica = baixar('sons/musica-floresta.m4a');
+const brutoMoeda = baixar('sons/moeda-brilho.m4a'), brutoMusica = baixar('sons/musica-floresta.m4a');
 const btnSom = document.getElementById('btn-som');
 function mostrarSom(){ btnSom.setAttribute('aria-pressed', audio.mudo); btnSom.setAttribute('aria-label', audio.mudo ? 'Ligar o som' : 'Desligar o som'); }
 mostrarSom();
