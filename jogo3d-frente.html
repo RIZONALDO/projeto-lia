@@ -286,15 +286,20 @@ liaRaiz.add(liaInclina); cena.add(liaRaiz);
 let modeloPronto = false;
 
 const OSSOS = {
-  asaE: 'Bone_014', antE: 'Bone_013', pontaE: 'Bone_012',
-  asaD: 'Bone_018', antD: 'Bone_017', pontaD: 'Bone_016',
-  coxaE: 'Bone_007', joelhoE: 'Bone_006', coxaD: 'Bone_011', joelhoD: 'Bone_010',
-  pescoco: 'Bone_021', peito: 'Bone_001'
+  // asa esquerda (x negativo) e direita: ombro, antebraço, mão
+  asaE: 'Bone_015', antE: 'Bone_014', maoE: 'Bone_013',
+  asaD: 'Bone_019', antD: 'Bone_018', maoD: 'Bone_017',
+  // raízes das 5 penas grandes de cada ponta de asa
+  penaE1: 'Bone_025', penaE2: 'Bone_028', penaE3: 'Bone_031', penaE4: 'Bone_034', penaE5: 'Bone_036',
+  penaD1: 'Bone_039', penaD2: 'Bone_042', penaD3: 'Bone_045', penaD4: 'Bone_048', penaD5: 'Bone_050',
+  cauda1: 'Bone_006', cauda2: 'Bone_005',
+  coxaE: 'Bone_009', joelhoE: 'Bone_008', coxaD: 'Bone_012', joelhoD: 'Bone_011',
+  pescoco: 'Bone_022', peito: 'Bone_001'
 };
 const ossos = {};
 let temRig = false;
 function prepararOssos(modelo){
-  modelo.updateMatrixWorld(true);
+  modelo.updateMatrixWorld(true);   // ainda sem giro: "mundo" aqui = espaço do próprio modelo
   const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0);
   for (const chave in OSSOS) {
     const osso = modelo.getObjectByName(OSSOS[chave]); if (!osso) continue;
@@ -304,14 +309,40 @@ function prepararOssos(modelo){
   temRig = !!(ossos.asaE && ossos.asaD);
 }
 const qTmp = new THREE.Quaternion();
+// Gira um osso a partir da pose de repouso: "z" sobe e desce a asa, "x" gira para frente e para trás
 function pose(chave, z, x){
   const o = ossos[chave]; if (!o) return;
   o.osso.quaternion.copy(o.repouso);
   if (z) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoZ, z));
   if (x) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoX, x));
 }
+// Batida de asas: o ombro sobe e desce, antebraço, mão e penas vêm atrasados (dá a sensação de pena flexível)
+let faseAsa = 0;
+function animarAsas(dt, esforco, modo, cabeca){
+  if (!temRig) return;
+  let base, amp, vel;
+  if (modo === 'fim') { base = -0.5; amp = 0.04; vel = 2; }          // asas caídas
+  else if (modo === 'inicio') { base = 0.1; amp = 0.45; vel = 6; }   // batendo calma
+  else { base = 0.08 + esforco * 0.05; amp = 0.22 + esforco * 0.5; vel = 7 + esforco * 9; }
+  faseAsa += vel * dt;
+  const a = base + Math.sin(faseAsa) * amp;
+  const b = Math.sin(faseAsa - 0.7) * amp * 0.45;
+  const c = Math.sin(faseAsa - 1.2) * amp * 0.35;
+  const p = Math.sin(faseAsa - 1.6) * amp * 0.18;
+  pose('asaE', -a, 0); pose('asaD', a, 0);
+  pose('antE', -b, 0); pose('antD', b, 0);
+  pose('maoE', -c, 0); pose('maoD', c, 0);
+  for (let i = 1; i <= 5; i++) { pose('penaE' + i, -p * (0.6 + i * 0.1), 0); pose('penaD' + i, p * (0.6 + i * 0.1), 0); }
+  const pernas = modo === 'fim' ? 0.3 : 1.1;
+  pose('coxaE', 0, pernas); pose('coxaD', 0, pernas);
+  pose('joelhoE', 0, pernas * 0.65); pose('joelhoD', 0, pernas * 0.65);
+  pose('cauda1', 0, Math.sin(faseAsa * 0.5) * 0.08 - esforco * 0.1);
+  pose('cauda2', 0, Math.sin(faseAsa * 0.5 - 0.6) * 0.06);
+  pose('pescoco', 0, cabeca);
+  pose('peito', 0, Math.sin(faseAsa) * amp * 0.05);
+}
 
-new GLTFLoader().load('modelos/lia-rig.glb', (gltf) => {
+new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
   const modelo = gltf.scene;
   prepararOssos(modelo);
   modelo.rotation.y = Math.PI;       // o modelo olha para +Z; giramos para olhar para dentro da tela (-Z)
@@ -319,8 +350,8 @@ new GLTFLoader().load('modelos/lia-rig.glb', (gltf) => {
   modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
   modelo.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const embrulho = new THREE.Group(); embrulho.add(modelo);
-  embrulho.rotation.x = -0.6;       // corpo deitado para frente, em pose de voo
-  embrulho.scale.setScalar(1.6);
+  embrulho.rotation.x = -0.35;       // corpo inclinado para frente, em pose de voo
+  embrulho.scale.setScalar(0.8);
   liaInclina.add(embrulho);
   modeloPronto = true; btnJogar.disabled = false; btnJogar.textContent = 'Jogar';
 }, undefined, () => { btnJogar.textContent = 'Não consegui carregar a Lia'; });
@@ -330,7 +361,7 @@ let estado = 'inicio';
 const lia = { x: 0, y: 0.6, vx: 0, vy: 0 };
 const alvo = { x: 0, y: 0.6 };
 const teclas = {};
-let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, faseAsa = 0, proximoSpawn = 0;
+let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, proximoSpawn = 0;
 
 function reiniciar(){
   limparMundo();
@@ -446,24 +477,8 @@ function atualizar(dt){
 }
 
 function animarLia(dt){
-  if (!temRig) return;
-  let abre, amplitude, velFase, pernas;
-  if (estado === 'fim') { abre = 0.2; amplitude = 0.05; velFase = 2; pernas = 0.3; }
-  else {
-    // subindo bate mais forte; descendo, plana
-    const esforco = Math.max(0, Math.min(1, 0.45 + lia.vy * 0.25));
-    abre = 1.15; amplitude = 0.3 + esforco * 0.4; velFase = 8 + esforco * 8; pernas = 1.4;
-  }
-  faseAsa += velFase * dt;
-  const a = abre + Math.sin(faseAsa) * amplitude;
-  const atraso = Math.sin(faseAsa - 0.9) * amplitude * 0.45;
-  pose('asaE', -a, 0); pose('asaD', a, 0);
-  pose('antE', -atraso, 0); pose('antD', atraso, 0);
-  pose('pontaE', -atraso * 0.6, 0); pose('pontaD', atraso * 0.6, 0);
-  pose('coxaE', 0, pernas * 0.9); pose('coxaD', 0, pernas * 0.9);
-  pose('joelhoE', 0, pernas * 0.7); pose('joelhoD', 0, pernas * 0.7);
-  pose('pescoco', 0, -0.35 + Math.sin(tempo * 2.1) * 0.06);  // cabeça olhando para frente
-  pose('peito', 0, Math.sin(faseAsa) * amplitude * 0.08);
+  const esforco = Math.max(0, Math.min(1, 0.4 + lia.vy * 0.25));   // subindo bate mais forte; descendo, plana
+  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, estado, -0.2 + Math.sin(tempo * 2.1) * 0.05);
 }
 
 // ---------- Tamanho ----------
