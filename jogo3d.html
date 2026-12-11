@@ -124,7 +124,7 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
 <script type="module">
 /* =========================================================
    VOO DA LIA 3D
-   Mesma ideia do jogo 2D, agora com a Lia em 3D (modelos/lia.glb).
+   Mesma ideia do jogo 2D, agora com a Lia em 3D (modelos/lia-rig.glb, com esqueleto).
    A Lia fica parada no eixo X; o mundo (troncos, frutas, árvores) anda
    para a esquerda. A câmera olha de lado, um pouco à frente dela.
    ========================================================= */
@@ -281,17 +281,51 @@ liaRaiz.add(liaInclina);
 cena.add(liaRaiz);
 let modeloPronto = false;
 
-new GLTFLoader().load('modelos/lia.glb', (gltf) => {
+// Ossos do rig (Meshy, esqueleto humanoide: as asas estão no lugar dos braços)
+const OSSOS = {
+  asaE: ['Bone_014', -1], antE: ['Bone_013', -1], pontaE: ['Bone_012', -1],
+  asaD: ['Bone_018',  1], antD: ['Bone_017',  1], pontaD: ['Bone_016',  1],
+  coxaE: 'Bone_007', joelhoE: 'Bone_006', coxaD: 'Bone_011', joelhoD: 'Bone_010',
+  pescoco: 'Bone_021', peito: 'Bone_001'
+};
+const ossos = {};   // nome -> { osso, repouso, eixoZ, eixoX }
+let temRig = false;
+
+function prepararOssos(modelo){
+  modelo.updateMatrixWorld(true);   // ainda sem giro: "mundo" aqui = espaço do próprio modelo
+  const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0);
+  for (const chave in OSSOS) {
+    const nome = Array.isArray(OSSOS[chave]) ? OSSOS[chave][0] : OSSOS[chave];
+    const osso = modelo.getObjectByName(nome);
+    if (!osso) continue;
+    const qw = new THREE.Quaternion(); osso.getWorldQuaternion(qw);
+    const inv = qw.clone().invert();
+    ossos[chave] = { osso, repouso: osso.quaternion.clone(), eixoZ: Z.clone().applyQuaternion(inv), eixoX: X.clone().applyQuaternion(inv) };
+  }
+  temRig = !!(ossos.asaE && ossos.asaD);
+}
+
+const qTmp = new THREE.Quaternion();
+// Gira um osso a partir da pose de repouso: "z" abre a asa para o lado, "x" gira para frente e para trás
+function pose(chave, z, x){
+  const o = ossos[chave]; if (!o) return;
+  o.osso.quaternion.copy(o.repouso);
+  if (z) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoZ, z));
+  if (x) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoX, x));
+}
+
+new GLTFLoader().load('modelos/lia-rig.glb', (gltf) => {
   const modelo = gltf.scene;
+  prepararOssos(modelo);
   modelo.rotation.y = Math.PI / 2;   // o modelo olha para +Z; giramos para olhar para +X (para onde voa)
-  modelo.rotation.z = 0;
   const caixa = new THREE.Box3().setFromObject(modelo);
   const centro = caixa.getCenter(new THREE.Vector3());
-  modelo.position.sub(centro);       // centraliza a Lia
+  modelo.position.sub(centro);
+  modelo.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
   const embrulho = new THREE.Group();
   embrulho.add(modelo);
-  embrulho.rotation.z = -0.45;       // corpo inclinado para frente, em pose de voo
-  embrulho.scale.setScalar(1.5);
+  embrulho.rotation.z = -0.55;       // corpo inclinado para frente, em pose de voo
+  embrulho.scale.setScalar(1.35);
   liaInclina.add(embrulho);
   modeloPronto = true;
   btnJogar.disabled = false;
@@ -303,7 +337,7 @@ new GLTFLoader().load('modelos/lia.glb', (gltf) => {
 // ---------- Estado ----------
 let estado = 'inicio';
 let lia = { y: 0.4, vy: 0 };
-let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, squash = 0;
+let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, squash = 0, forcaAsa = 0, faseAsa = 0;
 
 function reiniciar(){
   limparMundo();
@@ -317,6 +351,7 @@ function baterAsas(){
   if (estado !== 'jogando') return;
   lia.vy = FORCA_ASA;
   squash = 1;
+  forcaAsa = 1;
 }
 
 function comecar(){
@@ -412,11 +447,37 @@ function atualizar(dt){
   else ang = Math.max(-0.7, Math.min(lia.vy * 0.07, 0.45));
   liaRaiz.position.set(0, y, 0);
   liaInclina.rotation.z += (ang - liaInclina.rotation.z) * Math.min(1, dt * 10);
-  // "batida de asa": um aperto rápido no corpo, já que o modelo não tem esqueleto
-  squash = Math.max(0, squash - dt * 5);
-  const s = 1 + Math.sin(squash * Math.PI) * 0.08;
-  liaInclina.scale.set(1 / s, s, 1);
   liaInclina.rotation.x = Math.sin(tempo * 9) * 0.03;
+  animarLia(dt);
+}
+
+// ---------- Animação dos ossos ----------
+function animarLia(dt){
+  if (!temRig) return;
+  forcaAsa = Math.max(0, forcaAsa - dt * 2.2);
+  let abre, amplitude, velFase, pernas;
+  if (estado === 'inicio') {         // flutuando: asas abertas batendo devagar
+    abre = 0.95; amplitude = 0.35; velFase = 5; pernas = 0.5;
+  } else if (estado === 'fim') {     // caiu: asas fechando
+    abre = 0.15; amplitude = 0.05; velFase = 2; pernas = 0.2;
+  } else {                           // voando: batida forte depois do toque, planando no resto
+    abre = 0.85 + forcaAsa * 0.1;
+    amplitude = 0.12 + forcaAsa * 0.5;
+    velFase = 6 + forcaAsa * 16;
+    pernas = 1.0;
+  }
+  faseAsa += velFase * dt;
+  const a = abre + Math.sin(faseAsa) * amplitude;          // ângulo do braço da asa
+  const atraso = Math.sin(faseAsa - 0.9) * amplitude * 0.45; // antebraço acompanha com atraso: parece pena flexível
+  pose('asaE', -a, 0);           pose('asaD', a, 0);
+  pose('antE', -atraso, 0);      pose('antD', atraso, 0);
+  pose('pontaE', -atraso * 0.6, 0); pose('pontaD', atraso * 0.6, 0);
+  // pernas recolhidas para trás durante o voo
+  pose('coxaE', 0, pernas * 0.9);  pose('coxaD', 0, pernas * 0.9);
+  pose('joelhoE', 0, pernas * 0.7); pose('joelhoD', 0, pernas * 0.7);
+  // cabeça balança de leve e o peito acompanha a batida
+  pose('pescoco', 0, Math.sin(tempo * 2.1) * 0.08 - 0.15);
+  pose('peito', 0, Math.sin(faseAsa) * amplitude * 0.08);
 }
 
 // ---------- Câmera e tamanho da tela ----------
@@ -425,8 +486,8 @@ function ajustarTamanho(){
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const retrato = camera.aspect < 1;
-  camera.position.set(retrato ? 0.8 : 1.4, 0.7, retrato ? 13.5 : 10.5);
-  camera.lookAt(retrato ? 1.6 : 2.6, 0.6, 0);
+  camera.position.set(retrato ? 0.4 : 0.6, retrato ? 3.6 : 3.2, retrato ? 13 : 10);
+  camera.lookAt(retrato ? 1.6 : 2.6, 0.4, 0);
   camera.updateProjectionMatrix();
 }
 new ResizeObserver(ajustarTamanho).observe(palco);
