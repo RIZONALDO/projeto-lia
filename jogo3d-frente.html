@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Voo da Lia para dentro da floresta: a câmera atrás da Lia, que voa sobre o rio batendo as asas.">
+<meta name="description" content="Voo da Lia: rumo ao hangar. A Lia voa pela estrada de terra da floresta, passando pelas aldeias, para chegar a tempo no voo da Aliança.">
 <link rel="icon" type="image/png" href="img/lia-selo.png">
-<title>Voo da Lia: para dentro da floresta</title>
+<title>Voo da Lia: rumo ao hangar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Jost:wght@400;500&display=swap">
@@ -76,6 +76,16 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
   #palco{border-radius:14px; height:calc(100svh - 74px); aspect-ratio:auto}
 }
 
+/* Relógio, aviso de batida e trilha até o hangar */
+.relogio{position:absolute; top:14px; left:14px; padding:.25rem .7rem; border-radius:99px; background:rgba(27,39,33,.55); color:#FFFFFF; font:500 1.15rem/1.2 var(--body); font-variant-numeric:tabular-nums; pointer-events:none}
+.relogio.pouco{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
+@keyframes pulsa{to{transform:scale(1.08)}}
+.aviso{position:absolute; top:28%; left:50%; transform:translateX(-50%); max-width:80%; padding:.5rem .95rem; border-radius:14px; background:rgba(255,255,255,.92); color:var(--fg); font-style:italic; text-align:center; pointer-events:none; box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+.trilha{position:absolute; left:16px; right:16px; bottom:16px; height:12px; border-radius:99px; background:rgba(27,39,33,.45); pointer-events:none}
+.trilha-cheia{position:absolute; left:0; top:0; bottom:0; width:0; border-radius:99px; background:var(--amarelo)}
+.trilha-lia{position:absolute; top:50%; left:0; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:#D7322B; border:3px solid #FFFFFF}
+.trilha-fim{position:absolute; right:-4px; bottom:16px; padding:.1rem .5rem; border-radius:8px; background:var(--terracota); color:#FFFFFF; font-size:.8rem}
+
 /* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
 .btn-sair{position:absolute; top:10px; right:10px; z-index:5; width:44px; height:44px; border:0; border-radius:50%; background:rgba(0,0,0,.35); color:#FFFFFF; font-size:1.4rem; line-height:1; cursor:pointer; display:none}
 html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
@@ -101,19 +111,22 @@ html.tela-cheia .btn-sair{display:block}
 <main class="wrap">
   <header class="topo">
     <div class="eyebrow">Jogos</div>
-    <h1>Voo da Lia: para dentro da floresta</h1>
-    <p>A câmera vai atrás da Lia, que voa sobre o rio batendo as asas. Desvie dos troncos, galhos e cipós e pegue as moedas douradas.</p>
+    <h1>Voo da Lia: rumo ao hangar</h1>
+    <p>O avião da Aliança vai decolar! A Lia voa pela estrada de terra no meio da floresta, passando pelas aldeias, e precisa chegar ao hangar antes de o tempo acabar.</p>
   </header>
 
   <div class="jogo-area">
     <div class="palco" id="palco">
       <button class="btn-sair" id="btn-sair" type="button" aria-label="Sair da tela cheia">✕</button>
       <div class="placar" id="placar" hidden>0</div>
+      <div class="relogio" id="relogio" hidden>1:00</div>
+      <div class="aviso" id="aviso" hidden></div>
+      <div class="trilha" id="trilha" hidden><div class="trilha-cheia" id="trilha-cheia"></div><span class="trilha-lia" id="trilha-lia"></span><span class="trilha-fim">Hangar</span></div>
 
       <div class="tela" id="tela-inicio">
         <img src="img/expr-alegre.jpg" alt="A Lia sorrindo">
-        <h2>Vamos voar?</h2>
-        <p>Arraste o dedo ou mova o mouse para guiar a Lia.</p>
+        <h2>Bora pro hangar?</h2>
+        <p>O voo da Aliança sai daqui a pouco. Arraste o dedo ou mova o mouse para guiar a Lia até o avião.</p>
         <button class="botao" id="btn-jogar" type="button" disabled>Carregando a Lia…</button>
         <p id="recorde-inicio"></p>
       </div>
@@ -122,6 +135,7 @@ html.tela-cheia .btn-sair{display:block}
         <img id="fim-foto" src="img/expr-atrapalhada.jpg" alt="A Lia atrapalhada">
         <h2 id="fim-titulo">Opa!</h2>
         <p class="fala" id="fim-fala"></p>
+        <p id="fim-extra"></p>
         <p><b id="fim-pontos">0</b> pontos · recorde <b id="fim-recorde">0</b></p>
         <button class="botao" id="btn-denovo" type="button">Jogar de novo</button>
       </div>
@@ -132,10 +146,10 @@ html.tela-cheia .btn-sair{display:block}
       <ul>
         <li>Arraste o dedo ou mova o mouse: a Lia vai para onde você apontar.</li>
         <li>No teclado: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
-        <li>Cada obstáculo que passar: <b>1 ponto</b>.</li>
-        <li>Moeda dourada: <b>1 ponto</b>. Elas vêm em fila, em arco ou em zigue-zague.</li>
-        <li>Passe por cima dos troncos boiando e pela abertura dos cipós.</li>
-        <li>A floresta vai ficando mais rápida!</li>
+        <li>Chegue ao hangar antes de o relógio zerar: o avião da Aliança não espera!</li>
+        <li>A barra de baixo mostra quanto falta para o hangar.</li>
+        <li>Desvie dos galhos e passe pela abertura dos cipós. Bater não para o jogo, mas a Lia perde velocidade.</li>
+        <li>Moeda dourada e obstáculo vencido: <b>1 ponto</b>. Cada segundo que sobrar no relógio: <b>2 pontos</b>.</li>
       </ul>
       <p class="outro">Outras versões: <a href="jogo3d.html">Voo da Lia 3D de lado</a></p>
     </aside>
@@ -168,7 +182,10 @@ const RAIO_LIA = 0.6;
 const LIA_LARGURA = 1.05;   // meia largura com as asas (a ponta da asa pode raspar)
 const LIA_ALTURA = 0.5;     // meia altura do corpo
 const LIA_FUNDO = 0.7;      // quanto o bico vai à frente do centro
-const NIVEL_RIO = -2.6;
+const NIVEL_CHAO = -2.6;
+const DIST_HANGAR = 1100;     // distância da largada até o avião
+const TEMPO_LIMITE = 62;      // segundos até o avião decolar
+const MEIA_ESTRADA = 2.9;     // meia largura da estrada de terra
 
 const palco = document.getElementById('palco');
 const placar = document.getElementById('placar');
@@ -177,8 +194,8 @@ const telaFim = document.getElementById('tela-fim');
 const btnJogar = document.getElementById('btn-jogar');
 
 let recorde = 0;
-try { recorde = Number(localStorage.getItem('lia-voo-frente-recorde')) || 0; } catch (e) {}
-function salvarRecorde(){ try { localStorage.setItem('lia-voo-frente-recorde', recorde); } catch (e) {} }
+try { recorde = Number(localStorage.getItem('lia-voo-hangar-recorde')) || 0; } catch (e) {}
+function salvarRecorde(){ try { localStorage.setItem('lia-voo-hangar-recorde', recorde); } catch (e) {} }
 document.getElementById('recorde-inicio').textContent = recorde > 0 ? 'Seu recorde: ' + recorde : '';
 
 // ---------- Qualidade: o celular recebe uma versão mais leve ----------
@@ -280,22 +297,25 @@ for (let i = 0; i < 9; i++) {
   const m = new THREE.Mesh(bolha(1, 0.12), matMorro);
   const lado = i % 2 ? 1 : -1;
   m.scale.set(18 + Math.random() * 14, 7 + Math.random() * 8, 12);
-  m.position.set(lado * (20 + Math.random() * 30), NIVEL_RIO - 2, -120 - Math.random() * 40);
+  m.position.set(lado * (20 + Math.random() * 30), NIVEL_CHAO - 2, -120 - Math.random() * 40);
   cena.add(m);
 }
 
-// ---------- Etapa 2: água estilizada do rio ----------
-const COMP = 120;   // comprimento do trecho de rio e floresta que se repete
+// ---------- Etapa 2: chão da mata com a estrada de terra no meio ----------
+const COMP = 120;   // comprimento do trecho de floresta que se repete
 let distancia = 0;  // quanto o mundo já andou (sobe sempre)
-const uniformesAgua = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTempo: { value: 0 }, uRolagem: { value: 0 } }]);
-const agua = new THREE.Mesh(new THREE.PlaneGeometry(14, 220, 1, 1), new THREE.ShaderMaterial({
-  fog: true, uniforms: uniformesAgua,
+// aldeias nas laterais (posição no trecho que se repete); a floresta e o capim não entram no terreiro
+const ALDEIAS = [{ x: -14, z: -30, r: 8 }, { x: 15, z: -88, r: 8.5 }];
+const naAldeia = (x, z, folga = 2) => ALDEIAS.some(a => Math.hypot(x - a.x, z - a.z) < a.r + folga);
+const uniformesChao = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTempo: { value: 0 }, uRolagem: { value: 0 } }]);
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 1, 1), new THREE.ShaderMaterial({
+  fog: true, uniforms: uniformesChao,
   vertexShader: `varying vec3 vMundo;
     #include <fog_pars_vertex>
     void main(){ vec4 m = modelMatrix * vec4(position, 1.0); vMundo = m.xyz; vec4 mvPosition = viewMatrix * m; gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
     }`,
-  fragmentShader: `uniform float uTempo; uniform float uRolagem; varying vec3 vMundo;
+  fragmentShader: `uniform float uRolagem; varying vec3 vMundo;
     #include <fog_pars_fragment>
     float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
       float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.55), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.55);
@@ -303,31 +323,30 @@ const agua = new THREE.Mesh(new THREE.PlaneGeometry(14, 220, 1, 1), new THREE.Sh
       return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }
     void main(){
       vec2 p = vec2(vMundo.x, vMundo.z - uRolagem);
-      float borda = abs(vMundo.x) / 7.0;
-      vec3 fundo = vec3(0.10, 0.36, 0.56), raso = vec3(0.24, 0.58, 0.70);
-      vec3 cor = mix(fundo, raso, smoothstep(0.35, 0.95, borda));
-      float n = ruido(p * vec2(0.9, 0.35) + vec2(uTempo * 0.25, 0.0)) * 0.6 + ruido(p * vec2(2.2, 0.8) - vec2(0.0, uTempo * 0.6)) * 0.4;
-      float faixa = smoothstep(0.66, 0.70, n) - smoothstep(0.74, 0.80, n);          // brilhos em faixas, como desenho
-      cor = mix(cor, vec3(0.52, 0.80, 0.90), faixa * 0.3);
-      float sol = smoothstep(0.78, 0.82, ruido(p * vec2(3.0, 1.2) + uTempo * 0.4)) * smoothstep(0.6, 0.0, borda);
-      cor += vec3(1.0, 0.92, 0.7) * sol * 0.12;
-      float limite = 0.86 + (ruido(vec2(p.y * 0.6, uTempo * 0.5)) - 0.5) * 0.06;    // espuma ondulada na margem
-      float espuma = smoothstep(limite, limite + 0.02, borda);
-      cor = mix(cor, vec3(0.74, 0.88, 0.88), espuma * 0.5);
+      float ax = abs(vMundo.x);
+      // terra batida: manchas claras e escuras, sulcos das rodas e capim no meio
+      float n = ruido(p * vec2(1.2, 0.5)) * 0.6 + ruido(p * vec2(4.0, 1.6)) * 0.4;
+      vec3 terra = mix(vec3(0.27, 0.12, 0.05), vec3(0.42, 0.22, 0.09), n);
+      float sulco = smoothstep(0.38, 0.0, abs(ax - 1.15));
+      terra *= 1.0 - sulco * 0.22;
+      float pedrinha = step(0.86, ruido(p * 7.0)) * 0.25;
+      terra = mix(terra, vec3(0.55, 0.42, 0.30), pedrinha);
+      vec3 grama = mix(vec3(0.07, 0.20, 0.04), vec3(0.13, 0.30, 0.06), ruido(p * 0.3));
+      float capimMeio = smoothstep(0.45, 0.05, ax) * smoothstep(0.45, 0.65, ruido(p * vec2(1.6, 0.5)));
+      terra = mix(terra, grama * 1.15, capimMeio * 0.7);
+      // borda irregular da estrada, com capim invadindo
+      float borda = ${MEIA_ESTRADA.toFixed(2)} + (ruido(vec2(p.y * 0.35, 3.0)) - 0.5) * 0.9 + (ruido(p * 2.5) - 0.5) * 0.35;
+      vec3 cor = mix(terra, grama, smoothstep(borda - 0.2, borda + 0.35, ax));
+      // terreiro de terra das aldeias
+      ${ALDEIAS.map(a => `{ vec2 c = vec2(${a.x.toFixed(1)}, mod(${a.z.toFixed(1)} + uRolagem - 12.0, ${COMP.toFixed(1)}) - ${COMP.toFixed(1)} + 12.0);
+        float d = length(vec2(vMundo.x, vMundo.z) - c) + (ruido(p * 0.8) - 0.5) * 1.6;
+        cor = mix(mix(vec3(0.40, 0.21, 0.08), vec3(0.50, 0.29, 0.12), n), cor, smoothstep(${(a.r - 0.6).toFixed(1)}, ${(a.r + 0.6).toFixed(1)}, d)); }`).join('\n      ')}
       gl_FragColor = vec4(cor, 1.0);
       #include <colorspace_fragment>
       #include <fog_fragment>
     }`
 }));
-agua.rotation.x = -Math.PI / 2; agua.position.set(0, NIVEL_RIO, -95); cena.add(agua);
-
-// margens: barranco de areia e chão de mata
-[-1, 1].forEach(lado => {
-  const areia = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 220), toon(0xCDB27A, { contorno: 0 }));
-  areia.rotation.x = -Math.PI / 2; areia.position.set(lado * 8, NIVEL_RIO + 0.03, -95); cena.add(areia);
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 220), toon(0x5E9A45, { contorno: 0 }));
-  chao.rotation.x = -Math.PI / 2; chao.position.set(lado * 49, NIVEL_RIO + 0.06, -95); cena.add(chao);
-});
+chao.rotation.x = -Math.PI / 2; chao.position.set(0, NIVEL_CHAO, -95); cena.add(chao);
 
 // ---------- Etapa 3: floresta (árvores, açaizeiros, samaúma, arbustos, pedras) ----------
 const VERDES = [0x3F8F3A, 0x4FA544, 0x2F7A3C, 0x6CB84F];
@@ -378,43 +397,83 @@ function pedra(){
   for (let i = 0; i < n.count; i++) { c.copy(cinza).lerp(musgo, n.getY(i) > 0.55 ? 1 : 0); arr.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.scale(1.2, 0.7, 1); return g;
 }
-function canoa(){
-  return juntar([parte(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x8A5A34, M(0, 0.25, 0, 0.45, 0.32, 2.2)),
-                 parte(new THREE.BoxGeometry(0.7, 0.05, 0.12), 0x6E4628, M(0, 0.22, 0.6)), parte(new THREE.BoxGeometry(0.7, 0.05, 0.12), 0x6E4628, M(0, 0.22, -0.6))]);
+// Oca: parede baixa de madeira e barro, telhado alto de palha em camadas
+function oca(){
+  const p = [parte(new THREE.CylinderGeometry(1.8, 1.9, 1.3, 14), 0xA87A4E, M(0, 0.65, 0))];
+  p.push(parte(new THREE.BoxGeometry(0.75, 1.1, 0.2), 0x3A2616, M(0, 0.55, 1.85)));   // porta
+  p.push(parte(new THREE.ConeGeometry(2.55, 1.6, 16), 0xB8934A, M(0, 1.95, 0)));
+  p.push(parte(new THREE.ConeGeometry(1.9, 1.5, 14), 0xC9A55A, M(0, 2.85, 0)));
+  p.push(parte(new THREE.ConeGeometry(1.05, 1.2, 12), 0xA8873F, M(0, 3.75, 0)));
+  return juntar(p);
 }
-function vitoriaRegia(comFlor){
-  const p = [parte(new THREE.CircleGeometry(0.9, 18, 0.3, Math.PI * 2 - 0.6), 0x4E9B3A, M(0, 0, 0, 1, 1, 1, -Math.PI / 2, 0, 0)),
-             parte(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 18, 1, true), 0xB4473A, M(0, 0.03, 0))];   // borda avermelhada
-  if (comFlor) for (let i = 0; i < 7; i++) p.push(parte(new THREE.ConeGeometry(0.12, 0.45, 4), i % 2 ? 0xF7C6D6 : 0xFFFFFF, M(Math.cos(i * 0.9) * 0.12, 0.2, Math.sin(i * 0.9) * 0.12, 1, 1, 1, Math.cos(i * 0.9) * 0.5, 0, -Math.sin(i * 0.9) * 0.5)));
+// Tapiri: abrigo aberto com quatro esteios e telhado de duas águas
+function tapiri(){
+  const p = [];
+  [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].forEach(([x, z]) => p.push(parte(new THREE.CylinderGeometry(0.09, 0.11, 2, 6), 0x6E4A2E, M(x, 1, z))));
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 6), 0x6E4A2E, M(0, 2.85, 0, 1, 1, 1, 0, 0, Math.PI / 2)));   // cumeeira
+  p.push(parte(new THREE.BoxGeometry(3.6, 0.14, 1.75), 0xC2A052, M(0, 2.45, -0.72, 1, 1, 1, 0.55, 0, 0)));
+  p.push(parte(new THREE.BoxGeometry(3.6, 0.14, 1.75), 0xB8934A, M(0, 2.45, 0.72, 1, 1, 1, -0.55, 0, 0)));
+  p.push(parte(new THREE.BoxGeometry(1.6, 0.08, 0.5), 0x8A5A34, M(0.3, 0.45, 0.2)));   // banco
+  return juntar(p);
+}
+// Fogueira: lenha cruzada e chama
+function fogueira(){
+  const p = [];
+  for (let i = 0; i < 4; i++) p.push(parte(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 5), 0x5A3A22, M(0, 0.12, 0, 1, 1, 1, Math.PI / 2, i * 0.8, 0.25)));
+  p.push(parte(new THREE.ConeGeometry(0.3, 0.75, 6), 0xF08A2B, M(0, 0.45, 0)));
+  p.push(parte(new THREE.ConeGeometry(0.16, 0.5, 6), 0xFFD447, M(0.05, 0.42, 0.05)));
   return juntar(p);
 }
 
 // Cada tipo de peça vira um InstancedMesh: muitas cópias, 1 desenho só (bom para celular)
 const grupos = [];
 function espalhar(geo, qtd, posicao, escala, fator = 1, girar = true, balanca = 0){
-  const mesh = new THREE.InstancedMesh(geo, MAT_VERTICE, qtd); mesh.frustumCulled = false;
   const itens = [];
-  for (let i = 0; i < qtd; i++) { const [x, y] = posicao(i); itens.push({ x, y, z: -Math.random() * COMP + 10, e: escala(), r: girar ? Math.random() * 6.28 : 0, f: Math.random() * 6.28 }); }
+  for (let i = 0; i < qtd; i++) {
+    let x, y, z, t = 0;
+    do { [x, y] = posicao(i); z = -Math.random() * COMP + 10; } while (naAldeia(x, z) && ++t < 40);   // não nasce árvore no terreiro
+    itens.push({ x, y, z, e: escala(), r: girar ? Math.random() * 6.28 : 0, f: Math.random() * 6.28 });
+  }
+  fixos(geo, itens, fator, balanca);
+}
+function fixos(geo, itens, fator = 1, balanca = 0){
+  const mesh = new THREE.InstancedMesh(geo, MAT_VERTICE, itens.length); mesh.frustumCulled = false;
   cena.add(mesh); grupos.push({ mesh, itens, fator, balanca });
 }
-const margemArvore = (min, max) => (i) => [(i % 2 ? 1 : -1) * (min + Math.random() * (max - min)), NIVEL_RIO];
-espalhar(arvoreFrondosa(), CELULAR ? 26 : 40, margemArvore(10, 26), () => 0.8 + Math.random() * 0.7);
-espalhar(acaizeiro(), CELULAR ? 18 : 28, margemArvore(8.6, 16), () => 0.8 + Math.random() * 0.5);
-espalhar(samauma(), 4, margemArvore(16, 24), () => 1 + Math.random() * 0.4);
-espalhar(arbusto(), CELULAR ? 30 : 50, margemArvore(8.2, 12), () => 0.7 + Math.random() * 0.8);
-espalhar(pedra(), 22, (i) => [(i % 2 ? 1 : -1) * (6.6 + Math.random() * 2.2), NIVEL_RIO], () => 0.5 + Math.random() * 0.9);
-// ---------- Etapa 7: peças da Amazônia no rio ----------
-espalhar(vitoriaRegia(false), 26, (i) => [(i % 2 ? 1 : -1) * (4.3 + Math.random() * 2), NIVEL_RIO + 0.03], () => 0.6 + Math.random() * 0.7, 1, true, 0.03);
-espalhar(vitoriaRegia(true), 8, (i) => [(i % 2 ? 1 : -1) * (4.6 + Math.random() * 1.6), NIVEL_RIO + 0.03], () => 0.7 + Math.random() * 0.4, 1, true, 0.03);
-espalhar(canoa(), 4, (i) => [(i % 2 ? 1 : -1) * 7.4, NIVEL_RIO + 0.05], () => 1, 1, false);
+const margemArvore = (min, max) => (i) => [(i % 2 ? 1 : -1) * (min + Math.random() * (max - min)), NIVEL_CHAO];
+// as árvores agora fecham a mata dos dois lados da estrada, onde antes era o rio
+espalhar(arvoreFrondosa(), CELULAR ? 34 : 52, margemArvore(6.6, 26), () => 0.8 + Math.random() * 0.7);
+espalhar(acaizeiro(), CELULAR ? 22 : 34, margemArvore(4.8, 14), () => 0.8 + Math.random() * 0.5);
+espalhar(samauma(), 5, margemArvore(14, 24), () => 1 + Math.random() * 0.4);
+espalhar(arbusto(), CELULAR ? 36 : 56, margemArvore(4.2, 12), () => 0.7 + Math.random() * 0.8);
+espalhar(pedra(), 18, margemArvore(3.5, 4.6), () => 0.25 + Math.random() * 0.4);
+// ---------- Aldeias: ocas em roda, com a porta virada para o terreiro, um tapiri e a fogueira no meio ----------
+{
+  const ocas = [], tapiris = [], fogos = [];
+  ALDEIAS.forEach((a, k) => {
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const ang = i / n * Math.PI * 2 + k * 0.6;
+      const x = a.x + Math.cos(ang) * a.r * 0.68, z = a.z + Math.sin(ang) * a.r * 0.68;
+      if (Math.abs(x) < 7) continue;   // nenhuma casa colada na estrada
+      ocas.push({ x, y: NIVEL_CHAO, z, e: 0.9 + Math.random() * 0.25, r: Math.atan2(a.x - x, a.z - z), f: 0 });
+    }
+    tapiris.push({ x: a.x + Math.sign(a.x) * 2.2, y: NIVEL_CHAO, z: a.z - 2.6, e: 1, r: 0.3, f: 0 });
+    fogos.push({ x: a.x - Math.sign(a.x) * 1.2, y: NIVEL_CHAO, z: a.z + 1.2, e: 1, r: 0, f: 0 });
+  });
+  fixos(oca(), ocas); fixos(tapiri(), tapiris); fixos(fogueira(), fogos);
+}
 
 const mTmp = new THREE.Matrix4(), qGiro = new THREE.Quaternion(), vEsc = new THREE.Vector3(), vPos = new THREE.Vector3(), eixoY = new THREE.Vector3(0, 1, 0);
 function moverFloresta(andar){
+  const hz = hangar.visible ? hangar.position.z : 1e9;
   for (const g of grupos) {
     g.itens.forEach((it, i) => {
       it.z += andar * g.fator; if (it.z > 12) it.z -= COMP;
       vPos.set(it.x, it.y + (g.balanca ? Math.sin(tempo * 1.5 + it.f) * g.balanca : 0), it.z);
-      qGiro.setFromAxisAngle(eixoY, it.r); vEsc.setScalar(it.e);
+      // perto do hangar a mata abre uma clareira
+      const clareira = Math.abs(it.x) < 10 && it.z > hz - 10 && it.z < hz + 46;
+      qGiro.setFromAxisAngle(eixoY, it.r); vEsc.setScalar(clareira ? 0 : it.e);
       g.mesh.setMatrixAt(i, mTmp.compose(vPos, qGiro, vEsc));
     });
     g.mesh.instanceMatrix.needsUpdate = true;
@@ -422,14 +481,15 @@ function moverFloresta(andar){
 }
 
 // ---------- Etapa 4: grama e flores balançando com o vento ----------
-const uniformesVento = { uTempo: { value: 0 }, uRolagem: { value: 0 } };
+const uniformesVento = { uTempo: { value: 0 }, uRolagem: { value: 0 }, uClareira: { value: new THREE.Vector2(1e9, 1e9) } };
 function campo(geoBase, qtd, cores, alturaMin, alturaMax){
   const geo = new THREE.InstancedBufferGeometry(); geo.index = geoBase.index;
   for (const k in geoBase.attributes) geo.setAttribute(k, geoBase.attributes[k]);
   const desloca = new Float32Array(qtd * 3), esc = new Float32Array(qtd * 2), cor = new Float32Array(qtd * 3), c = new THREE.Color();
   for (let i = 0; i < qtd; i++) {
-    const lado = Math.random() < 0.5 ? -1 : 1;
-    desloca.set([lado * (7.0 + Math.pow(Math.random(), 1.4) * 14), NIVEL_RIO + 0.05, -Math.random() * COMP], i * 3);
+    let x, z, t = 0;
+    do { x = (Math.random() < 0.5 ? -1 : 1) * (MEIA_ESTRADA + 0.4 + Math.pow(Math.random(), 1.4) * 17); z = -Math.random() * COMP; } while (naAldeia(x, z + 12, -0.5) && ++t < 40);
+    desloca.set([x, NIVEL_CHAO + 0.05, z], i * 3);
     esc.set([0.6 + Math.random() * 0.6, alturaMin + Math.random() * (alturaMax - alturaMin)], i * 2);
     c.set(cores[Math.floor(Math.random() * cores.length)]); cor.set([c.r, c.g, c.b], i * 3);
   }
@@ -439,12 +499,13 @@ function campo(geoBase, qtd, cores, alturaMin, alturaMax){
   geo.instanceCount = qtd;
   const mat = new THREE.MeshToonMaterial({ gradientMap: RAMPA, vertexColors: true, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTempo = uniformesVento.uTempo; sh.uniforms.uRolagem = uniformesVento.uRolagem;
+    sh.uniforms.uTempo = uniformesVento.uTempo; sh.uniforms.uRolagem = uniformesVento.uRolagem; sh.uniforms.uClareira = uniformesVento.uClareira;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aDesloca; attribute vec2 aEscala; uniform float uTempo; uniform float uRolagem;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aDesloca; attribute vec2 aEscala; uniform float uTempo; uniform float uRolagem; uniform vec2 uClareira;')
       .replace('#include <begin_vertex>', `
         vec3 base = aDesloca; base.z = mod(base.z + uRolagem, ${COMP.toFixed(1)}) - ${COMP.toFixed(1)} + 12.0;
-        vec3 transformed = position * vec3(aEscala.x, aEscala.y, aEscala.x);
+        float some = (abs(base.x) < 10.0 && base.z > uClareira.x && base.z < uClareira.y) ? 0.0 : 1.0;
+        vec3 transformed = position * vec3(aEscala.x, aEscala.y, aEscala.x) * some;
         float h = clamp(position.y, 0.0, 1.0);
         float vento = sin(uTempo * 2.2 + base.x * 0.35 + base.z * 0.25) * 0.28 + sin(uTempo * 3.7 + base.z) * 0.08;
         transformed.x += vento * h * h; transformed.z += vento * 0.5 * h * h;
@@ -477,9 +538,61 @@ for (let i = 0; i < (CELULAR ? 8 : 12); i++) {
   cena.add(n); decoracao.push({ obj: n, fator: 0.2, comp: 130 });
 }
 
-// sombra redonda da Lia na água
-const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x0E3550, transparent: true, opacity: 0.28, depthWrite: false }));
+// sombra redonda da Lia no chão
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x2A1A0E, transparent: true, opacity: 0.28, depthWrite: false }));
 sombra.rotation.x = -Math.PI / 2; cena.add(sombra);
+
+// ---------- Hangar da Aliança com o avião na frente (fim da fase) ----------
+const hangar = new THREE.Group(); hangar.visible = false; cena.add(hangar);
+const helice = new THREE.Group();
+const POS_AVIAO = 12;     // o avião fica 12 à frente do hangar, no pátio
+const GIRO_AVIAO = 0.75;
+{
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, alvo = hangar) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); alvo.add(m); return m; };
+  const chao0 = NIVEL_CHAO;
+  // pátio de terra clara e cimento na frente do hangar
+  add(new THREE.PlaneGeometry(15, 46), toon(0xB99566, { contorno: 0 }), 0, chao0 + 0.03, 19, -Math.PI / 2);
+  add(new THREE.PlaneGeometry(10, 16), toon(0xA9A79C, { contorno: 0 }), 0, chao0 + 0.05, 6, -Math.PI / 2);
+  // paredes, fundo escuro e telhado em arco
+  const matParede = toon(0xE4E0D4), matTelhado = toon(0xB9C0C4, { side: THREE.DoubleSide }), matFundo = toon(0x4A4A46);
+  add(new THREE.BoxGeometry(0.3, 3.6, 12), matParede, -4.6, chao0 + 1.8, -1);
+  add(new THREE.BoxGeometry(0.3, 3.6, 12), matParede, 4.6, chao0 + 1.8, -1);
+  add(new THREE.BoxGeometry(9.2, 6.4, 0.3), matFundo, 0, chao0 + 3.2, -7);
+  const arco = new THREE.CylinderGeometry(4.75, 4.75, 12.4, 26, 1, true, -Math.PI / 2, Math.PI); arco.rotateX(-Math.PI / 2); arco.scale(1, 0.62, 1);
+  add(arco, matTelhado, 0, chao0 + 3.6, -1);
+  const tampa = new THREE.CircleGeometry(4.75, 26, 0, Math.PI); tampa.scale(1, 0.62, 1);
+  add(tampa, matParede, 0, chao0 + 3.6, -7.15);
+  // placa na fachada
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#984D26'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#F3B23E'; g.fillRect(0, 82, 512, 14);
+  g.fillStyle = '#FFFFFF'; let fonte = 44; do { g.font = 'bold ' + fonte + 'px Georgia, serif'; fonte -= 2; } while (g.measureText('ALIANÇA DE ESPERANÇA').width > 470); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ALIANÇA DE ESPERANÇA', 256, 44);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  add(new THREE.PlaneGeometry(6.4, 1.2), new THREE.MeshBasicMaterial({ map: tex, fog: true }), 0, chao0 + 4.75, 5.25);
+  // avião monomotor de asa alta, branco com faixas terracota e amarelo, de bico para a Lia
+  const aviao = new THREE.Group(); aviao.position.set(0, chao0, POS_AVIAO); aviao.rotation.y = GIRO_AVIAO; hangar.add(aviao);   // de três quartos, mostrando o lado com as faixas
+  const branco = toon(0xF4F2EC), terracota = toon(0x984D26), amarelo = toon(0xF3B23E), escuro = toon(0x22282C), metal = toon(0x8E9499);
+  const fus = new THREE.CylinderGeometry(0.62, 0.34, 5.6, 14); fus.rotateX(Math.PI / 2);
+  add(fus, branco, 0, 1.45, 0, 0, 0, 0, aviao);
+  add(new THREE.CylinderGeometry(0.6, 0.64, 0.9, 14), terracota, 0, 1.45, 3.1, Math.PI / 2, 0, 0, aviao);        // capô do motor
+  add(new THREE.ConeGeometry(0.2, 0.45, 10), metal, 0, 1.45, 3.75, Math.PI / 2, 0, 0, aviao);                       // cubo da hélice
+  helice.position.set(0, 1.45, 3.7); aviao.add(helice);
+  add(new THREE.BoxGeometry(0.16, 2.2, 0.05), escuro, 0, 0, 0, 0, 0, 0, helice);
+  [-1, 1].forEach(l => {
+    add(new THREE.BoxGeometry(0.04, 0.2, 4.6), terracota, l * 0.56, 1.5, -0.2, 0, 0, 0, aviao);                    // faixa terracota
+    add(new THREE.BoxGeometry(0.04, 0.1, 4.2), amarelo, l * 0.54, 1.28, -0.3, 0, 0, 0, aviao);                     // faixa amarela
+    add(new THREE.BoxGeometry(0.04, 0.42, 0.9), escuro, l * 0.5, 1.82, 1.3, 0, 0, 0, aviao);                       // janelas da cabine
+    add(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 5), metal, l * 1.6, 1.6, 0.9, 0, 0, l * 1.05, aviao);        // escora da asa
+    add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), metal, l * 0.75, 0.6, 1.9, 0, 0, l * 0.5, aviao);          // trem de pouso
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14), escuro, l * 1.0, 0.3, 1.9, 0, 0, Math.PI / 2, aviao);       // roda
+    add(new THREE.BoxGeometry(0.6, 0.08, 0.3), amarelo, l * 4.55, 2.2, 1.1, 0, 0, 0, aviao);                       // ponta da asa
+  });
+  add(new THREE.BoxGeometry(8.6, 0.14, 1.35), branco, 0, 2.2, 1.1, 0, 0, 0, aviao);                                // asa alta
+  add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10), escuro, 0, 0.22, -2.4, 0, 0, Math.PI / 2, aviao);          // bequilha
+  add(new THREE.BoxGeometry(0.1, 1.5, 1.1), branco, 0, 2.1, -2.5, 0.25, 0, 0, aviao);                              // leme
+  add(new THREE.BoxGeometry(0.11, 0.5, 0.6), terracota, 0, 2.55, -2.75, 0.25, 0, 0, aviao);
+  add(new THREE.BoxGeometry(2.8, 0.08, 0.75), branco, 0, 1.6, -2.6, 0, 0, 0, aviao);                               // profundor
+}
+const ASA_AVIAO_Y = NIVEL_CHAO + 2.3;   // topo da asa, onde a Lia pousa
 
 // ---------- Etapa 6: brilho suave (só no computador) ----------
 let composer = null;
@@ -538,14 +651,7 @@ function criarObstaculo(z){
   const g = new THREE.Group();
   let o;
   const sorte = Math.random();
-  if (sorte < 0.2) {
-    // tronco em pé: menos vezes e de preferência mais para os lados
-    const lado = Math.random() < 0.5 ? -1 : 1;
-    const x = lado * (0.7 + Math.random() * (LIM_X - 0.9));
-    const col = new THREE.Mesh(geoColuna, matTronco); col.scale.y = 40; col.position.set(x, NIVEL_RIO + 20, 0); g.add(col);
-    const musgo = new THREE.Mesh(geoColuna, matMusgo); musgo.scale.set(1.04, 1.6, 1.04); musgo.position.set(x, NIVEL_RIO + 0.6, 0); g.add(musgo);
-    o = { tipo: 'coluna', x, meia: 0.6 };
-  } else if (sorte < 0.5) {
+  if (sorte < 0.5) {
     // galho atravessado, deixando passagem por cima ou por baixo
     const y = LIM_Y_MIN + 0.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.8);
     const deEsquerda = Math.random() < 0.5;
@@ -555,7 +661,7 @@ function criarObstaculo(z){
     folhas(g, deEsquerda ? x0 + comprimento - 0.2 : x0 + 0.2, y + 0.2, 4);
     cipos(g, x0 + 0.3, x0 + comprimento - 0.3, y);
     o = { tipo: 'galho', y, x0, x1: x0 + comprimento, meia: 0.3 };
-  } else if (sorte < 0.75) {
+  } else {
     // cortina de cipós descendo do alto, com uma abertura para passar
     const vao = 1.9, gx = (Math.random() * 2 - 1) * (LIM_X - 1.1);
     const yBaixo = LIM_Y_MIN + 0.9 + Math.random() * 1.6;
@@ -568,16 +674,6 @@ function criarObstaculo(z){
     }
     folhas(g, gx - vao / 2 - 0.6, topo, 2); folhas(g, gx + vao / 2 + 0.6, topo, 2);
     o = { tipo: 'cipoal', gx, vao, yBaixo, meia: 0.3 };
-  } else {
-    // tronco boiando no rio: passe por cima
-    const yTopo = LIM_Y_MIN + 0.15 + Math.random() * 0.45;     // topo da tora (a Lia passa por cima)
-    const centro = NIVEL_RIO + 0.25;                              // tora meio afundada na água
-    const raio = yTopo - centro;
-    // geoGalho tem raio médio 0.27; a escala faz a tora ter exatamente esse raio
-    const tora = new THREE.Mesh(geoGalho, matTronco); tora.scale.set(raio / 0.27, LIM_X * 2 + 4, raio / 0.27); tora.rotation.z = Math.PI / 2; tora.position.set(0, centro, 0); g.add(tora);
-    const musgo = new THREE.Mesh(geoMoita, matMusgo); musgo.scale.set(1.2, 0.4, 0.6); musgo.position.set((Math.random() - 0.5) * 2, yTopo - 0.05, 0); g.add(musgo);
-    folhas(g, -LIM_X - 0.5, yTopo, 2); folhas(g, LIM_X + 0.5, yTopo, 2);
-    o = { tipo: 'tora', yTopo, meia: raio };
   }
   g.position.z = z; cena.add(g);
   o.g = g; o.contado = false; obstaculos.push(o);
@@ -705,18 +801,23 @@ const lia = { x: 0, y: 0.6, vx: 0, vy: 0 };
 const alvo = { x: 0, y: 0.6 };
 const teclas = {};
 let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, proximoSpawn = 0;
+let percorrido = 0, restante = TEMPO_LIMITE, velMundo = 6, tempoChegada = 0, avisoAte = 0;
+const relogio = document.getElementById('relogio'), aviso = document.getElementById('aviso'), trilha = document.getElementById('trilha');
+const trilhaCheia = document.getElementById('trilha-cheia'), trilhaLia = document.getElementById('trilha-lia');
 
 function reiniciar(){
   limparMundo();
   lia.x = 0; lia.y = 0.6; lia.z = 0; lia.vx = 0; lia.vy = 0; alvo.x = 0; alvo.y = 0.6; impacto = 0; empurrao = 0; penas.splice(0).forEach(pn => { cena.remove(pn); pn.material.dispose(); });
   pontos = 0; velocidade = VEL_INICIAL; placar.textContent = '0';
+  percorrido = 0; restante = TEMPO_LIMITE; liaInclina.rotation.set(0, 0, 0);
+  hangar.visible = true; hangar.position.z = -(DIST_HANGAR + POS_AVIAO);
   for (let i = 0; i < 5; i++) criarObstaculo(-22 - i * ESPACO);
 }
 
 function comecar(){
   if (!modeloPronto) return;
   reiniciar(); estado = 'jogando';
-  telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false;
+  telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false; relogio.hidden = false; trilha.hidden = false;
   const r = palco.getBoundingClientRect();
   if (r.top < 60 || r.bottom > window.innerHeight) palco.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -780,8 +881,7 @@ const texPenugem = (() => { const c = document.createElement('canvas'); c.width 
   const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,250,240,0.95)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 
-function soltarPenas(){
-  const qtd = CELULAR ? 18 : 28;
+function soltarPenas(qtd = CELULAR ? 18 : 28){
   for (let i = 0; i < qtd; i++) {
     const penugem = i >= qtd - 8;
     const mat = penugem
@@ -795,17 +895,17 @@ function soltarPenas(){
     m.userData = {
       v: new THREE.Vector3(Math.cos(ang) * forca, Math.abs(Math.sin(ang)) * forca * 0.8 + 1.5, (Math.random() * 0.5 + 0.5) * forca * 0.7),
       giro: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9),
-      fase: Math.random() * 6.28, balanco: 0.6 + Math.random() * 0.8, leve: penugem ? 0.35 : 1, vida: 0, naAgua: false
+      fase: Math.random() * 6.28, balanco: 0.6 + Math.random() * 0.8, leve: penugem ? 0.35 : 1, vida: 0, noChao: false
     };
     cena.add(m); penas.push(m);
   }
 }
 // Movimento de pena: o empurrão some rápido (resistência do ar), ela desce devagar
-// balançando de um lado para o outro como uma folha, e ao tocar a água boia e vai embora com o rio
-function moverPenas(dt){
+// balançando de um lado para o outro como uma folha, e ao tocar o chão fica deitada e passa com a estrada
+function moverPenas(dt, andar){
   for (let i = penas.length - 1; i >= 0; i--) {
     const pn = penas[i], u = pn.userData; u.vida += dt;
-    if (!u.naAgua) {
+    if (!u.noChao) {
       u.v.multiplyScalar(Math.max(0, 1 - dt * 3.2));
       const queda = -0.9 * u.leve;
       u.v.y += (queda - u.v.y) * Math.min(1, dt * 1.5);
@@ -816,41 +916,58 @@ function moverPenas(dt){
       u.giro.multiplyScalar(Math.max(0, 1 - dt * 0.8));
       pn.rotation.x += u.giro.x * dt; pn.rotation.y += u.giro.y * dt;
       pn.rotation.z = lado * 0.9 + u.giro.z * 0.05;
-      if (pn.position.y <= NIVEL_RIO + 0.03) { u.naAgua = true; pn.position.y = NIVEL_RIO + 0.03; pn.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); }
+      if (pn.position.y <= NIVEL_CHAO + 0.03) { u.noChao = true; pn.position.y = NIVEL_CHAO + 0.03; pn.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); }
     } else {
-      pn.position.z += dt * 1.2;
-      pn.position.y = NIVEL_RIO + 0.03 + Math.sin(u.vida * 2 + u.fase) * 0.01;
+      pn.position.z += andar;
     }
     if (u.vida > 5) pn.material.opacity = Math.max(0, pn.material.opacity - dt * 0.6);
     if (pn.material.opacity <= 0 || pn.position.z > 9) { cena.remove(pn); pn.material.dispose(); penas.splice(i, 1); }
   }
 }
-function fimDeJogo(o){
-  estado = 'fim'; placar.hidden = true;
-  // batida: a Lia é jogada para trás e para o lado oposto ao obstáculo, voam penas e a câmera treme
-  impacto = 0.45; empurrao = 1;
-  lado = o && o.tipo === 'coluna' ? Math.sign(lia.x - o.x) || 1 : (Math.random() < 0.5 ? -1 : 1);
-  soltarPenas();
-  const novo = pontos > recorde; if (novo) { recorde = pontos; salvarRecorde(); }
+// Batida: não acaba o jogo, mas a Lia perde velocidade (e tempo)
+function bater(o){
+  o.batido = true;
+  impacto = 0.35; soltarPenas(CELULAR ? 8 : 12);
+  velocidade = Math.max(7, velocidade * 0.5);
+  liaInclina.rotation.x -= 0.6;
+  avisar(falas[Math.floor(Math.random() * falas.length)]);
+}
+function avisar(texto){ aviso.textContent = texto; aviso.hidden = false; avisoAte = tempo + 1.6; }
+// Fim: chegou a tempo (ganhou) ou o relógio zerou (o avião decolou sem ela)
+function fimDeJogo(chegou){
+  estado = chegou ? 'chegou' : 'fim'; tempoChegada = 0;
+  if (chegou) { obstaculos.forEach(o => o.g.visible = false); frutas.forEach(f => f.visible = false); }
+  placar.hidden = true; relogio.hidden = true; trilha.hidden = true; aviso.hidden = true;
+  empurrao = 0; lado = 0;
+  const bonus = chegou ? Math.ceil(restante) * 2 : 0;
+  pontos += bonus;
+  const novo = chegou && pontos > recorde; if (novo) { recorde = pontos; salvarRecorde(); }
   const foto = document.getElementById('fim-foto');
-  foto.src = novo ? 'img/expr-comemorando.jpg' : 'img/expr-atrapalhada.jpg';
-  foto.alt = novo ? 'A Lia comemorando' : 'A Lia atrapalhada';
-  document.getElementById('fim-titulo').textContent = novo ? 'Novo recorde!' : 'Opa!';
-  document.getElementById('fim-fala').textContent = novo ? 'Uhuu! Voou mais longe que nunca!' : falas[Math.floor(Math.random() * falas.length)];
+  foto.src = chegou ? 'img/expr-comemorando.jpg' : 'img/expr-atrapalhada.jpg';
+  foto.alt = chegou ? 'A Lia comemorando' : 'A Lia atrapalhada';
+  document.getElementById('fim-titulo').textContent = chegou ? (novo ? 'Chegou! Novo recorde!' : 'Chegou a tempo!') : 'O avião decolou!';
+  document.getElementById('fim-fala').textContent = chegou ? '“Bora voar com a Aliança! Quando a gente se une, a esperança voa mais longe!”' : '“Ah, não! Perdi o voo... Bora tentar de novo?”';
+  document.getElementById('fim-extra').textContent = chegou ? 'Sobraram ' + Math.ceil(restante) + ' s no relógio: +' + bonus + ' pontos' : 'Faltavam ' + Math.ceil(Math.max(0, DIST_HANGAR - percorrido)) + ' m até o hangar';
   document.getElementById('fim-pontos').textContent = pontos;
   document.getElementById('fim-recorde').textContent = recorde;
-  setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, 500);
+  setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, chegou ? 3000 : 900);
 }
 function ganhar(q){ pontos += q; placar.textContent = pontos; }
 
 // ---------- Atualizar ----------
 function atualizar(dt){
   tempo += dt;
-  const vel = estado === 'jogando' ? velocidade : 6;
-  const andar = vel * dt;
+  // o mundo anda na velocidade da Lia; ao chegar, freia até parar na frente do avião; parado depois do atraso
+  const alvoVel = estado === 'jogando' ? velocidade : estado === 'inicio' ? 6 : 0;
+  velMundo = estado === 'chegou' || estado === 'fim' ? velMundo * Math.exp(-dt * 3) : alvoVel;
+  const andar = velMundo * dt;
   decoracao.forEach(d => { d.obj.position.z += andar * d.fator; reciclar(d.obj, d.comp); });
   distancia += andar;
-  uniformesAgua.uTempo.value = tempo; uniformesAgua.uRolagem.value = distancia;
+  uniformesChao.uTempo.value = tempo; uniformesChao.uRolagem.value = distancia;
+  if (hangar.visible) { hangar.position.z += andar; uniformesVento.uClareira.value.set(hangar.position.z - 10, hangar.position.z + 46); }
+  else uniformesVento.uClareira.value.set(1e9, 1e9);
+  helice.rotation.z += dt * (estado === 'chegou' ? 30 : 0);
+  if (!aviso.hidden && tempo > avisoAte) aviso.hidden = true;
   uniformesVento.uTempo.value = tempo; uniformesVento.uRolagem.value = distancia;
   moverFloresta(andar);
 
@@ -876,7 +993,7 @@ function atualizar(dt){
         else if (o.tipo === 'cipoal') bateu = lia.y + LIA_ALTURA > o.yBaixo && Math.abs(lia.x - o.gx) > o.vao / 2 - LIA_LARGURA * 0.6;
         else if (o.tipo === 'tora') bateu = lia.y - LIA_ALTURA < o.yTopo;
         else bateu = Math.abs(lia.y - o.y) < 0.28 + LIA_ALTURA && lia.x + LIA_LARGURA > o.x0 && lia.x - LIA_LARGURA < o.x1;
-        if (bateu) { fimDeJogo(o); break; }
+        if (bateu && !o.batido) bater(o);
       }
       if (!o.contado && z > 1) { o.contado = true; ganhar(1); }
     }
@@ -890,27 +1007,48 @@ function atualizar(dt){
       } else if (Math.abs(f.position.z) < 0.8 && Math.hypot(f.position.x - lia.x, f.position.y - lia.y) < RAIO_LIA + 0.38) { f.userData.pega = 0; ganhar(1); }
     }
     const fundo = obstaculos.reduce((m, o) => Math.min(m, o.g.position.z), 0);
-    if (fundo > DIST_SPAWN + ESPACO) criarObstaculo(fundo - ESPACO);
+    // nada de galho nem cipó no pátio do hangar
+    if (fundo > DIST_SPAWN + ESPACO && fundo - ESPACO > hangar.position.z + POS_AVIAO + 30) criarObstaculo(fundo - ESPACO);
     obstaculos = obstaculos.filter(o => { if (o.g.position.z > 10) { cena.remove(o.g); return false; } return true; });
     frutas = frutas.filter(f => { if (f.position.z > 10 || !f.visible) { cena.remove(f); return false; } return true; });
-    velocidade = Math.min(velocidade + 0.35 * dt, VEL_MAX);
+    velocidade = Math.min(velocidade + 0.6 * dt, VEL_MAX);
+    // relógio e trilha até o hangar
+    percorrido += andar; restante -= dt;
+    const seg = Math.max(0, Math.ceil(restante));
+    relogio.textContent = Math.floor(seg / 60) + ':' + String(seg % 60).padStart(2, '0');
+    relogio.classList.toggle('pouco', restante <= 10);
+    const prog = Math.min(1, percorrido / DIST_HANGAR) * 100;
+    trilhaCheia.style.width = prog + '%'; trilhaLia.style.left = prog + '%';
+    const zAviao = hangar.position.z + POS_AVIAO;
+    if (zAviao > -(velMundo / 3 + 9)) fimDeJogo(true);       // freando agora, o avião para logo na frente da Lia
+    else if (restante <= 0) fimDeJogo(false);
+  } else if (estado === 'chegou') {
+    // a Lia voa até o avião e pousa em cima da asa
+    tempoChegada += dt;
+    const zAviao = hangar.position.z + POS_AVIAO;
+    const k = Math.min(1, dt * 2.5);
+    lia.z = (lia.z || 0) + (zAviao + Math.cos(GIRO_AVIAO) * 0.9 - (lia.z || 0)) * k;
+    const nx = lia.x + (Math.sin(GIRO_AVIAO) * 0.9 - lia.x) * k, ny = lia.y + (ASA_AVIAO_Y + 0.45 - lia.y) * k;
+    lia.vx = (nx - lia.x) / dt; lia.vy = (ny - lia.y) / dt; lia.x = nx; lia.y = ny;
+    obstaculos.forEach(o => o.g.position.z += andar); frutas.forEach(f => f.position.z += andar);
   } else if (estado === 'inicio') {
     lia.x = Math.sin(tempo * 0.7) * 0.6; lia.y = 0.6 + Math.sin(tempo * 1.6) * 0.25; lia.vx = Math.cos(tempo * 0.7) * 0.4; lia.vy = 0;
   } else {
+    obstaculos.forEach(o => o.g.position.z += andar); frutas.forEach(f => f.position.z += andar);
     empurrao = Math.max(0, empurrao - dt * 2.2);
     lia.z = (lia.z || 0) + empurrao * dt * 5;               // recua na direção da câmera
     lia.x += lado * empurrao * dt * 2.5;
-    lia.y = Math.max(NIVEL_RIO + 0.5, lia.y - dt * (1.5 + (1 - empurrao) * 3));
+    lia.y = Math.max(NIVEL_CHAO + 0.5, lia.y - dt * (1.5 + (1 - empurrao) * 3));
     lia.vx = lado * 4 * empurrao; lia.vy = -3;
     liaInclina.rotation.x -= dt * 3 * empurrao;              // tomba para trás
   }
 
   // Posição e inclinação: inclina para o lado da curva e para cima ou baixo
-  if (estado !== 'fim') lia.z = 0;
+  if (estado === 'jogando' || estado === 'inicio') lia.z = 0;
   liaRaiz.position.set(lia.x, lia.y, lia.z || 0);
-  moverPenas(dt);
-  const altura = lia.y - NIVEL_RIO;
-  sombra.position.set(lia.x, NIVEL_RIO + 0.04, 0.3);
+  moverPenas(dt, andar);
+  const altura = lia.y - NIVEL_CHAO;
+  sombra.position.set(lia.x, NIVEL_CHAO + 0.04, (lia.z || 0) + 0.3);
   sombra.scale.setScalar(Math.max(0.4, 1.3 - altura * 0.12));
   sombra.material.opacity = Math.max(0.08, 0.32 - altura * 0.035);
   const rolagem = Math.max(-0.7, Math.min(0.7, -lia.vx * 0.12));
@@ -940,7 +1078,8 @@ function animarLia(dt){
   const alvoCabeca = estado === 'jogando' ? -0.2 - Math.max(-0.5, Math.min(0.5, lia.vy * 0.18)) : -0.2 + Math.sin(tempo * 2.1) * 0.05;
   cabecaSuave += (alvoCabeca - cabecaSuave) * Math.min(1, dt * 6);
   const esforco = Math.max(0, Math.min(1, 0.4 + lia.vy * 0.25));   // subindo bate mais forte; descendo, plana
-  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, estado, cabecaSuave, virarSuave);
+  const modo = estado === 'chegou' ? (tempoChegada > 1.2 ? 'fim' : 'inicio') : estado;   // ao pousar, fecha as asas
+  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, modo, cabecaSuave, virarSuave);
   // o corpo também vira um pouco para o lado da curva
   liaInclina.rotation.y += (virarSuave * 0.3 - liaInclina.rotation.y) * Math.min(1, dt * 6);
 }
