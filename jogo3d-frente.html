@@ -143,6 +143,11 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
    ========================================================= */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ---------- Ajustes do jogo ----------
 const VEL_INICIAL = 13;       // velocidade com que a floresta vem
@@ -164,109 +169,343 @@ try { recorde = Number(localStorage.getItem('lia-voo-frente-recorde')) || 0; } c
 function salvarRecorde(){ try { localStorage.setItem('lia-voo-frente-recorde', recorde); } catch (e) {} }
 document.getElementById('recorde-inicio').textContent = recorde > 0 ? 'Seu recorde: ' + recorde : '';
 
+// ---------- Qualidade: o celular recebe uma versão mais leve ----------
+const CELULAR = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
+
 // ---------- Cena ----------
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+try { renderer = new THREE.WebGLRenderer({ antialias: !CELULAR, alpha: false, powerPreference: 'high-performance' }); }
 catch (e) { btnJogar.textContent = 'Seu navegador não abre jogos 3D'; throw e; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CELULAR ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
 palco.prepend(renderer.domElement);
 
+const COR_NEVOA = 0xE6EED6;
 const cena = new THREE.Scene();
-cena.fog = new THREE.Fog(0xDDF0E6, 25, 70);
-const camera = new THREE.PerspectiveCamera(60, 16 / 10, 0.1, 140);
-cena.add(new THREE.HemisphereLight(0xFFFFFF, 0x6E8F6A, 1.6));
-const sol = new THREE.DirectionalLight(0xFFF1D6, 2.2); sol.position.set(3, 8, 5); cena.add(sol);
+cena.fog = new THREE.Fog(COR_NEVOA, 38, 115);
+const camera = new THREE.PerspectiveCamera(60, 16 / 10, 0.1, 260);
+cena.add(new THREE.HemisphereLight(0xCFE8FF, 0x5D7A3E, 1.25));
+const sol = new THREE.DirectionalLight(0xFFE7B8, 2.6); sol.position.set(-6, 12, -10); cena.add(sol);
+const contraLuz = new THREE.DirectionalLight(0xB8D8FF, 0.6); contraLuz.position.set(4, 3, 8); cena.add(contraLuz);
 
-// Rio e margens
-const rio = new THREE.Mesh(new THREE.PlaneGeometry(14, 200), new THREE.MeshLambertMaterial({ color: 0x3B7BA8 }));
-rio.rotation.x = -Math.PI / 2; rio.position.set(0, NIVEL_RIO, -60); cena.add(rio);
+// ---------- Etapa 1: sombreamento em desenho (toon) com brilho no contorno ----------
+function rampa(valores){
+  const t = new THREE.DataTexture(new Uint8Array(valores), valores.length, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+}
+const RAMPA = rampa([95, 175, 255]);          // 3 faixas de luz, como desenho
+const RAMPA_LIA = rampa([120, 190, 230, 255]); // a Lia ganha uma faixa a mais, mais suave
+function comContorno(mat, forca = 0.3, cor = 0xFFF1CC){
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCorContorno = { value: new THREE.Color(cor) };
+    sh.uniforms.uForcaContorno = { value: forca };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCorContorno; uniform float uForcaContorno;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        gl_FragColor.rgb += uCorContorno * fres * uForcaContorno;`);
+  };
+  mat.customProgramCacheKey = () => 'contorno';
+  return mat;
+}
+function toon(cor, extra = {}){ const { contorno = 0.25, ...resto } = extra; return comContorno(new THREE.MeshToonMaterial({ color: cor, gradientMap: RAMPA, ...resto }), contorno); }
+const MAT_VERTICE = toon(0xFFFFFF, { vertexColors: true });   // material único das peças com cor por vértice
+
+// Junta várias partes numa geometria só, com cor por vértice (1 desenho por tipo de peça)
+function parte(geo, cor, matriz){
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  if (matriz) g.applyMatrix4(matriz);
+  g.deleteAttribute('uv');
+  const c = new THREE.Color(cor), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = 0.9 + Math.random() * 0.2; arr[i*3] = c.r * v; arr[i*3+1] = c.g * v; arr[i*3+2] = c.b * v; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+const M = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+const juntar = (partes) => BufferGeometryUtils.mergeGeometries(partes, false);
+function irregular(geo, forca){   // deixa a forma menos perfeita, mais "orgânica"
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * forca; p.setXYZ(i, p.getX(i) * k, p.getY(i) * (1 + (k - 1) * 0.6), p.getZ(i) * k); }
+  geo.computeVertexNormals(); return geo;
+}
+
+// ---------- Etapa 5: céu pintado, sol, raios de luz e morros ao longe ----------
+const DIR_SOL = new THREE.Vector3(-0.35, 0.32, -1).normalize();
+const ceu = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uSol: { value: DIR_SOL } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSol;
+    void main(){
+      float h = clamp(vDir.y, -0.2, 1.0);
+      vec3 horizonte = vec3(0.95, 0.90, 0.76), meio = vec3(0.52, 0.76, 0.92), topo = vec3(0.22, 0.50, 0.84);
+      vec3 cor = mix(horizonte, meio, smoothstep(0.0, 0.22, h));
+      cor = mix(cor, topo, smoothstep(0.22, 0.85, h));
+      float s = max(dot(normalize(vDir), uSol), 0.0);
+      cor += vec3(1.0, 0.86, 0.6) * (pow(s, 12.0) * 0.45 + pow(s, 400.0) * 1.6);
+      gl_FragColor = vec4(cor, 1.0);
+      #include <colorspace_fragment>
+    }`
+}));
+cena.add(ceu);
+// raios de luz entrando pela floresta
+const matRaio = new THREE.MeshBasicMaterial({ color: 0xFFF0C8, transparent: true, opacity: 0.03, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+for (let i = 0; i < 5; i++) {
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random() * 3, 60), matRaio);
+  r.position.set(-18 + i * 9, 18, -70 - Math.random() * 20); r.rotation.z = 0.35; cena.add(r);
+}
+// morros azulados ao longe
+const matMorro = toon(0x5E8F7A, { contorno: 0.1 });
+for (let i = 0; i < 9; i++) {
+  const m = new THREE.Mesh(irregular(new THREE.IcosahedronGeometry(1, 2), 0.12), matMorro);
+  const lado = i % 2 ? 1 : -1;
+  m.scale.set(18 + Math.random() * 14, 7 + Math.random() * 8, 12);
+  m.position.set(lado * (20 + Math.random() * 30), NIVEL_RIO - 2, -120 - Math.random() * 40);
+  cena.add(m);
+}
+
+// ---------- Etapa 2: água estilizada do rio ----------
+const COMP = 120;   // comprimento do trecho de rio e floresta que se repete
+let distancia = 0;  // quanto o mundo já andou (sobe sempre)
+const uniformesAgua = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTempo: { value: 0 }, uRolagem: { value: 0 } }]);
+const agua = new THREE.Mesh(new THREE.PlaneGeometry(14, 220, 1, 1), new THREE.ShaderMaterial({
+  fog: true, uniforms: uniformesAgua,
+  vertexShader: `varying vec3 vMundo;
+    #include <fog_pars_vertex>
+    void main(){ vec4 m = modelMatrix * vec4(position, 1.0); vMundo = m.xyz; vec4 mvPosition = viewMatrix * m; gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+    }`,
+  fragmentShader: `uniform float uTempo; uniform float uRolagem; varying vec3 vMundo;
+    #include <fog_pars_fragment>
+    float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.55), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.55);
+      float c = fract(sin(dot(i+vec2(0,1), vec2(127.1,311.7)))*43758.55), d = fract(sin(dot(i+vec2(1,1), vec2(127.1,311.7)))*43758.55);
+      return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }
+    void main(){
+      vec2 p = vec2(vMundo.x, vMundo.z - uRolagem);
+      float borda = abs(vMundo.x) / 7.0;
+      vec3 fundo = vec3(0.13, 0.42, 0.62), raso = vec3(0.30, 0.66, 0.78);
+      vec3 cor = mix(fundo, raso, smoothstep(0.35, 0.95, borda));
+      float n = ruido(p * vec2(0.9, 0.35) + vec2(uTempo * 0.25, 0.0)) * 0.6 + ruido(p * vec2(2.2, 0.8) - vec2(0.0, uTempo * 0.6)) * 0.4;
+      float faixa = smoothstep(0.66, 0.70, n) - smoothstep(0.74, 0.80, n);          // brilhos em faixas, como desenho
+      cor = mix(cor, vec3(0.78, 0.92, 0.97), faixa * 0.4);
+      float sol = smoothstep(0.78, 0.82, ruido(p * vec2(3.0, 1.2) + uTempo * 0.4)) * smoothstep(0.6, 0.0, borda);
+      cor += vec3(1.0, 0.92, 0.7) * sol * 0.2;
+      float limite = 0.86 + (ruido(vec2(p.y * 0.6, uTempo * 0.5)) - 0.5) * 0.06;    // espuma ondulada na margem
+      float espuma = smoothstep(limite, limite + 0.02, borda);
+      cor = mix(cor, vec3(0.93, 0.97, 0.96), espuma * 0.75);
+      gl_FragColor = vec4(cor, 1.0);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`
+}));
+agua.rotation.x = -Math.PI / 2; agua.position.set(0, NIVEL_RIO, -95); cena.add(agua);
+
+// margens: barranco de areia e chão de mata
 [-1, 1].forEach(lado => {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 200), new THREE.MeshLambertMaterial({ color: 0x4F8F55 }));
-  m.rotation.x = -Math.PI / 2; m.position.set(lado * 27, NIVEL_RIO + 0.05, -60); cena.add(m);
+  const areia = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 220), toon(0xCDB27A, { contorno: 0 }));
+  areia.rotation.x = -Math.PI / 2; areia.position.set(lado * 8, NIVEL_RIO + 0.03, -95); cena.add(areia);
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(80, 220), toon(0x5E9A45, { contorno: 0 }));
+  chao.rotation.x = -Math.PI / 2; chao.position.set(lado * 49, NIVEL_RIO + 0.06, -95); cena.add(chao);
 });
 
-// Coisas que vêm do fundo e voltam para o fundo quando passam da câmera
-const decoracao = [];   // { obj, fator }
-function reciclar(obj, comprimento){ if (obj.position.z > 8) obj.position.z -= comprimento; }
-
-// brilhos na água
-const matBrilho = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.45 });
-for (let i = 0; i < 40; i++) {
-  const b = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1.4), matBrilho);
-  b.rotation.x = -Math.PI / 2;
-  b.position.set((Math.random() - 0.5) * 12, NIVEL_RIO + 0.02, -Math.random() * 90 + 8);
-  cena.add(b); decoracao.push({ obj: b, fator: 1, comp: 90 });
+// ---------- Etapa 3: floresta (árvores, açaizeiros, samaúma, arbustos, pedras) ----------
+const VERDES = [0x3F8F3A, 0x4FA544, 0x2F7A3C, 0x6CB84F];
+const verde = () => VERDES[Math.floor(Math.random() * VERDES.length)];
+function arvoreFrondosa(){
+  const p = [parte(new THREE.CylinderGeometry(0.22, 0.38, 4, 7), 0x7A5233, M(0, 2, 0, 1, 1, 1, 0, 0, 0.06))];
+  for (let i = 0; i < 6; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(1, 1), 0.15), verde(), M((Math.random() - 0.5) * 2.4, 4.4 + Math.random() * 1.4, (Math.random() - 0.5) * 2, 1.2 + Math.random() * 0.6, 1 + Math.random() * 0.4, 1.2 + Math.random() * 0.6)));
+  return juntar(p);
 }
-// floresta nas duas margens
-const geoCopa = new THREE.ConeGeometry(1.6, 5, 7);
-const geoTroncoArv = new THREE.CylinderGeometry(0.2, 0.28, 1.6, 6);
-const matCopa = [new THREE.MeshLambertMaterial({ color: 0x2C5F3A }), new THREE.MeshLambertMaterial({ color: 0x3E8C4E })];
-const matTroncoArv = new THREE.MeshLambertMaterial({ color: 0x7A5233 });
-for (let i = 0; i < 70; i++) {
-  const lado = i % 2 ? 1 : -1;
-  const arv = new THREE.Group();
-  const copa = new THREE.Mesh(geoCopa, matCopa[i % 2]); copa.position.y = 3.2; arv.add(copa);
-  const tr = new THREE.Mesh(geoTroncoArv, matTroncoArv); tr.position.y = 0.8; arv.add(tr);
-  arv.scale.setScalar(0.9 + Math.random() * 0.9);
-  arv.position.set(lado * (7.5 + Math.random() * 9), NIVEL_RIO, -Math.random() * 90 + 8);
-  cena.add(arv); decoracao.push({ obj: arv, fator: 1, comp: 90 });
-}
-// nuvens
-const matNuvem = new THREE.MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x99A8A0 });
-for (let i = 0; i < 10; i++) {
-  const n = new THREE.Group();
-  for (let k = 0; k < 4; k++) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(1 + Math.random() * 0.7, 10, 8), matNuvem);
-    s.position.set(k * 1.2 - 1.8, Math.random() * 0.5, Math.random() * 0.8); n.add(s);
+function acaizeiro(){
+  const p = [parte(new THREE.CylinderGeometry(0.1, 0.14, 7, 6), 0x8C7A5B, M(0, 3.5, 0, 1, 1, 1, 0, 0, 0.05))];
+  for (let i = 0; i < 9; i++) {   // folhas longas caindo como as do açaí
+    const folha = new THREE.PlaneGeometry(0.5, 3.2, 1, 6); const pos = folha.attributes.position;
+    for (let k = 0; k < pos.count; k++) { const y = pos.getY(k) + 1.6; pos.setZ(k, -y * y * 0.12); pos.setY(k, y); }
+    folha.computeVertexNormals();
+    p.push(parte(folha, verde(), M(0.35, 7, 0, 1, 1, 1, -1.1, (i / 9) * Math.PI * 2, 0)));
   }
-  n.position.set((Math.random() - 0.5) * 40, 9 + Math.random() * 4, -Math.random() * 110 + 8);
-  cena.add(n); decoracao.push({ obj: n, fator: 0.25, comp: 110 });
+  return juntar(p);
+}
+function samauma(){
+  const p = [parte(new THREE.CylinderGeometry(0.6, 1.1, 11, 9), 0x8A6A48, M(0, 5.5, 0))];
+  for (let i = 0; i < 5; i++) p.push(parte(new THREE.ConeGeometry(0.5, 2.6, 4), 0x7E5E3E, M(Math.cos(i * 1.26) * 0.9, 1, Math.sin(i * 1.26) * 0.9, 0.5, 1, 1.6, 0, -i * 1.26, 0)));   // raízes de tábua
+  for (let i = 0; i < 9; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(1, 1), 0.12), verde(), M((Math.random() - 0.5) * 7, 11 + Math.random() * 1.5, (Math.random() - 0.5) * 5, 2.4, 1.1, 2.2)));
+  return juntar(p);
+}
+function arbusto(){
+  const p = []; for (let i = 0; i < 4; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(0.7, 1), 0.15), verde(), M((Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 0.3, (Math.random() - 0.5) * 1.2)));
+  return juntar(p);
+}
+function pedra(){
+  let g = irregular(new THREE.DodecahedronGeometry(0.8, 0), 0.25); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv');
+  const n = g.attributes.normal, arr = new Float32Array(n.count * 3), cinza = new THREE.Color(0x8E8E86), musgo = new THREE.Color(0x5E9A45), c = new THREE.Color();
+  for (let i = 0; i < n.count; i++) { c.copy(cinza).lerp(musgo, n.getY(i) > 0.55 ? 1 : 0); arr.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.scale(1.2, 0.7, 1); return g;
+}
+function canoa(){
+  return juntar([parte(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0x8A5A34, M(0, 0.25, 0, 0.45, 0.32, 2.2)),
+                 parte(new THREE.BoxGeometry(0.7, 0.05, 0.12), 0x6E4628, M(0, 0.22, 0.6)), parte(new THREE.BoxGeometry(0.7, 0.05, 0.12), 0x6E4628, M(0, 0.22, -0.6))]);
+}
+function vitoriaRegia(comFlor){
+  const p = [parte(new THREE.CircleGeometry(0.9, 18, 0.3, Math.PI * 2 - 0.6), 0x4E9B3A, M(0, 0, 0, 1, 1, 1, -Math.PI / 2, 0, 0)),
+             parte(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 18, 1, true), 0xB4473A, M(0, 0.03, 0))];   // borda avermelhada
+  if (comFlor) for (let i = 0; i < 7; i++) p.push(parte(new THREE.ConeGeometry(0.12, 0.45, 4), i % 2 ? 0xF7C6D6 : 0xFFFFFF, M(Math.cos(i * 0.9) * 0.12, 0.2, Math.sin(i * 0.9) * 0.12, 1, 1, 1, Math.cos(i * 0.9) * 0.5, 0, -Math.sin(i * 0.9) * 0.5)));
+  return juntar(p);
+}
+
+// Cada tipo de peça vira um InstancedMesh: muitas cópias, 1 desenho só (bom para celular)
+const grupos = [];
+function espalhar(geo, qtd, posicao, escala, fator = 1, girar = true, balanca = 0){
+  const mesh = new THREE.InstancedMesh(geo, MAT_VERTICE, qtd); mesh.frustumCulled = false;
+  const itens = [];
+  for (let i = 0; i < qtd; i++) { const [x, y] = posicao(i); itens.push({ x, y, z: -Math.random() * COMP + 10, e: escala(), r: girar ? Math.random() * 6.28 : 0, f: Math.random() * 6.28 }); }
+  cena.add(mesh); grupos.push({ mesh, itens, fator, balanca });
+}
+const margemArvore = (min, max) => (i) => [(i % 2 ? 1 : -1) * (min + Math.random() * (max - min)), NIVEL_RIO];
+espalhar(arvoreFrondosa(), CELULAR ? 26 : 40, margemArvore(10, 26), () => 0.8 + Math.random() * 0.7);
+espalhar(acaizeiro(), CELULAR ? 18 : 28, margemArvore(8.6, 16), () => 0.8 + Math.random() * 0.5);
+espalhar(samauma(), 4, margemArvore(16, 24), () => 1 + Math.random() * 0.4);
+espalhar(arbusto(), CELULAR ? 30 : 50, margemArvore(8.2, 12), () => 0.7 + Math.random() * 0.8);
+espalhar(pedra(), 22, (i) => [(i % 2 ? 1 : -1) * (6.6 + Math.random() * 2.2), NIVEL_RIO], () => 0.5 + Math.random() * 0.9);
+// ---------- Etapa 7: peças da Amazônia no rio ----------
+espalhar(vitoriaRegia(false), 26, (i) => [(i % 2 ? 1 : -1) * (4.3 + Math.random() * 2), NIVEL_RIO + 0.03], () => 0.6 + Math.random() * 0.7, 1, true, 0.03);
+espalhar(vitoriaRegia(true), 8, (i) => [(i % 2 ? 1 : -1) * (4.6 + Math.random() * 1.6), NIVEL_RIO + 0.03], () => 0.7 + Math.random() * 0.4, 1, true, 0.03);
+espalhar(canoa(), 4, (i) => [(i % 2 ? 1 : -1) * 7.4, NIVEL_RIO + 0.05], () => 1, 1, false);
+
+const mTmp = new THREE.Matrix4(), qGiro = new THREE.Quaternion(), vEsc = new THREE.Vector3(), vPos = new THREE.Vector3(), eixoY = new THREE.Vector3(0, 1, 0);
+function moverFloresta(andar){
+  for (const g of grupos) {
+    g.itens.forEach((it, i) => {
+      it.z += andar * g.fator; if (it.z > 12) it.z -= COMP;
+      vPos.set(it.x, it.y + (g.balanca ? Math.sin(tempo * 1.5 + it.f) * g.balanca : 0), it.z);
+      qGiro.setFromAxisAngle(eixoY, it.r); vEsc.setScalar(it.e);
+      g.mesh.setMatrixAt(i, mTmp.compose(vPos, qGiro, vEsc));
+    });
+    g.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ---------- Etapa 4: grama e flores balançando com o vento ----------
+const uniformesVento = { uTempo: { value: 0 }, uRolagem: { value: 0 } };
+function campo(geoBase, qtd, cores, alturaMin, alturaMax){
+  const geo = new THREE.InstancedBufferGeometry(); geo.index = geoBase.index;
+  for (const k in geoBase.attributes) geo.setAttribute(k, geoBase.attributes[k]);
+  const desloca = new Float32Array(qtd * 3), esc = new Float32Array(qtd * 2), cor = new Float32Array(qtd * 3), c = new THREE.Color();
+  for (let i = 0; i < qtd; i++) {
+    const lado = Math.random() < 0.5 ? -1 : 1;
+    desloca.set([lado * (7.0 + Math.pow(Math.random(), 1.4) * 14), NIVEL_RIO + 0.05, -Math.random() * COMP], i * 3);
+    esc.set([0.6 + Math.random() * 0.6, alturaMin + Math.random() * (alturaMax - alturaMin)], i * 2);
+    c.set(cores[Math.floor(Math.random() * cores.length)]); cor.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('aDesloca', new THREE.InstancedBufferAttribute(desloca, 3));
+  geo.setAttribute('aEscala', new THREE.InstancedBufferAttribute(esc, 2));
+  geo.setAttribute('color', new THREE.InstancedBufferAttribute(cor, 3));
+  geo.instanceCount = qtd;
+  const mat = new THREE.MeshToonMaterial({ gradientMap: RAMPA, vertexColors: true, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTempo = uniformesVento.uTempo; sh.uniforms.uRolagem = uniformesVento.uRolagem;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aDesloca; attribute vec2 aEscala; uniform float uTempo; uniform float uRolagem;')
+      .replace('#include <begin_vertex>', `
+        vec3 base = aDesloca; base.z = mod(base.z + uRolagem, ${COMP.toFixed(1)}) - ${COMP.toFixed(1)} + 12.0;
+        vec3 transformed = position * vec3(aEscala.x, aEscala.y, aEscala.x);
+        float h = clamp(position.y, 0.0, 1.0);
+        float vento = sin(uTempo * 2.2 + base.x * 0.35 + base.z * 0.25) * 0.28 + sin(uTempo * 3.7 + base.z) * 0.08;
+        transformed.x += vento * h * h; transformed.z += vento * 0.5 * h * h;
+        transformed += base;
+        vColor.rgb *= 0.55 + 0.6 * h;   // base escura, ponta clara
+      `);
+  };
+  mat.customProgramCacheKey = () => 'campo';
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; cena.add(mesh);
+}
+const folhaGrama = new THREE.BufferGeometry();
+folhaGrama.setAttribute('position', new THREE.Float32BufferAttribute([-0.06,0,0, 0.06,0,0, 0.03,0.5,0, -0.03,0.5,0, 0,1,0], 3));
+folhaGrama.setAttribute('normal', new THREE.Float32BufferAttribute([0,0.6,0.8, 0,0.6,0.8, 0,0.8,0.6, 0,0.8,0.6, 0,1,0], 3));
+folhaGrama.setIndex([0,1,2, 0,2,3, 3,2,4]);
+campo(folhaGrama, CELULAR ? 4500 : 11000, [0x5FAE3E, 0x7BC24E, 0x4E9A36, 0x8FCC5A], 0.5, 1.1);
+const flor = new THREE.OctahedronGeometry(0.12, 0); flor.translate(0, 0.6, 0);
+const posFlor = flor.attributes.position; for (let i = 0; i < posFlor.count; i++) posFlor.setY(i, posFlor.getY(i) / 0.72);   // ponta da flor perto de y = 1
+campo(flor, CELULAR ? 350 : 900, [0xFFD447, 0xF7A6C4, 0xFFFFFF, 0xE8573A], 0.8, 1.1);
+
+// ---------- Nuvens fofas ----------
+const decoracao = [];
+function reciclar(obj, comprimento){ if (obj.position.z > 8) obj.position.z -= comprimento; }
+const matNuvem = comContorno(new THREE.MeshToonMaterial({ color: 0xFFFFFF, gradientMap: RAMPA, emissive: 0x8A9AA8, emissiveIntensity: 0.35 }), 0.4, 0xFFE6B0);
+for (let i = 0; i < (CELULAR ? 8 : 12); i++) {
+  const partes = [];
+  for (let k = 0; k < 5; k++) partes.push(irregular(new THREE.IcosahedronGeometry(1 + Math.random() * 0.8, 1), 0.08).translate(k * 1.3 - 2.6, Math.random() * 0.6, Math.random() * 0.8));
+  const n = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(partes.map(g => { g.deleteAttribute('uv'); return g; })), matNuvem);
+  n.scale.setScalar(1 + Math.random() * 0.8);
+  n.position.set((Math.random() - 0.5) * 60, 12 + Math.random() * 6, -Math.random() * 130 + 8);
+  cena.add(n); decoracao.push({ obj: n, fator: 0.2, comp: 130 });
+}
+
+// sombra redonda da Lia na água
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), new THREE.MeshBasicMaterial({ color: 0x0E3550, transparent: true, opacity: 0.28, depthWrite: false }));
+sombra.rotation.x = -Math.PI / 2; cena.add(sombra);
+
+// ---------- Etapa 6: brilho suave (só no computador) ----------
+let composer = null;
+if (!CELULAR) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(cena, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.2, 0.5, 0.92));
+  composer.addPass(new OutputPass());
 }
 
 // ---------- Obstáculos e frutas ----------
-const matTronco = new THREE.MeshLambertMaterial({ color: 0x8A5A34 });
-const matMoita = new THREE.MeshLambertMaterial({ color: 0x2C5F3A });
-const geoColuna = new THREE.CylinderGeometry(0.55, 0.65, 1, 12);
-const geoGalho = new THREE.BoxGeometry(1, 0.45, 0.6);
-const geoMoita = new THREE.SphereGeometry(0.6, 10, 8);
-const geoFruta = new THREE.SphereGeometry(0.3, 14, 10);
-const matFruta = new THREE.MeshStandardMaterial({ color: 0xF3B23E, emissive: 0x7A4A00, roughness: 0.35 });
+const matTronco = toon(0x8A5A34);
+const matMusgo = toon(0x4E9A36);
+const matMoita = toon(0x3F8F3A);
+const matCipo = toon(0x5E8F3A);
+const geoColuna = irregular(new THREE.CylinderGeometry(0.55, 0.7, 1, 10, 6), 0.05);
+const geoGalho = new THREE.CylinderGeometry(0.24, 0.3, 1, 8);
+const geoMoita = irregular(new THREE.IcosahedronGeometry(0.65, 1), 0.15);
+const geoCipo = new THREE.CylinderGeometry(0.03, 0.03, 1, 4);
+const geoFruta = new THREE.IcosahedronGeometry(0.3, 2);
+const matFruta = comContorno(new THREE.MeshToonMaterial({ color: 0xF3B23E, gradientMap: RAMPA, emissive: 0xFFB020, emissiveIntensity: 0.9 }), 0.5, 0xFFFFFF);
 
-let obstaculos = [];   // { g, tipo, x, y, meia, contado }
+let obstaculos = [];
 let frutas = [];
 
 function folhas(g, x, y, qtd){
   for (let i = 0; i < qtd; i++) {
     const m = new THREE.Mesh(geoMoita, matMoita);
-    m.position.set(x + (Math.random() - 0.5) * 1.2, y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6);
+    m.position.set(x + (Math.random() - 0.5) * 1.3, y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.7);
+    m.scale.setScalar(0.8 + Math.random() * 0.5);
     g.add(m);
   }
+}
+function cipos(g, x0, x1, y){
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(geoCipo, matCipo); const comp = 0.8 + Math.random() * 1.4; c.scale.y = comp; c.position.set(x0 + Math.random() * (x1 - x0), y - comp / 2, 0); g.add(c); }
 }
 
 function criarObstaculo(z){
   const g = new THREE.Group();
-  const sorte = Math.random();
   let o;
-  if (sorte < 0.45) {
-    // tronco em pé, do rio até o alto
+  if (Math.random() < 0.45) {
     const x = (Math.random() * 2 - 1) * (LIM_X - 0.4);
     const col = new THREE.Mesh(geoColuna, matTronco); col.scale.y = 14; col.position.set(x, NIVEL_RIO + 7, 0); g.add(col);
-    folhas(g, x, LIM_Y_MAX + 1.4, 4);
+    const musgo = new THREE.Mesh(geoColuna, matMusgo); musgo.scale.set(1.04, 1.6, 1.04); musgo.position.set(x, NIVEL_RIO + 0.6, 0); g.add(musgo);
+    folhas(g, x, LIM_Y_MAX + 1.4, 5);
     o = { tipo: 'coluna', x, meia: 0.6 };
   } else {
-    // galho atravessado, deixando uma passagem para cima ou para baixo
     const y = LIM_Y_MIN + 0.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.8);
     const deEsquerda = Math.random() < 0.5;
     const comprimento = (LIM_X * 2) * (0.55 + Math.random() * 0.25) + 1.2;
     const x0 = deEsquerda ? -LIM_X - 1.2 : LIM_X + 1.2 - comprimento;
-    const galho = new THREE.Mesh(geoGalho, matTronco); galho.scale.x = comprimento; galho.position.set(x0 + comprimento / 2, y, 0); galho.rotation.z = (Math.random() - 0.5) * 0.12; g.add(galho);
-    folhas(g, deEsquerda ? x0 + comprimento - 0.2 : x0 + 0.2, y + 0.2, 3);
+    const galho = new THREE.Mesh(geoGalho, matTronco); galho.scale.y = comprimento; galho.rotation.z = Math.PI / 2 + (Math.random() - 0.5) * 0.12; galho.position.set(x0 + comprimento / 2, y, 0); g.add(galho);
+    folhas(g, deEsquerda ? x0 + comprimento - 0.2 : x0 + 0.2, y + 0.2, 4);
+    cipos(g, x0 + 0.3, x0 + comprimento - 0.3, y);
     o = { tipo: 'galho', y, x0, x1: x0 + comprimento, meia: 0.3 };
   }
   g.position.z = z; cena.add(g);
   o.g = g; o.contado = false; obstaculos.push(o);
-  // frutinha entre um obstáculo e o próximo
   if (Math.random() < 0.7) {
     const f = new THREE.Mesh(geoFruta, matFruta);
     f.position.set((Math.random() * 2 - 1) * (LIM_X - 0.5), LIM_Y_MIN + 0.3 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.6), z + ESPACO / 2);
@@ -352,7 +591,13 @@ new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
   modelo.rotation.y = Math.PI;       // o modelo olha para +Z; giramos para olhar para dentro da tela (-Z)
   const caixa = new THREE.Box3().setFromObject(modelo);
   modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
-  modelo.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  modelo.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const antigo = o.material;   // troca o material realista por um de desenho, mantendo a textura da Lia
+    o.material = comContorno(new THREE.MeshToonMaterial({ map: antigo.map, normalMap: antigo.normalMap, gradientMap: RAMPA_LIA, side: THREE.DoubleSide }), 0.45, 0xFFF1CC);
+    if (o.material.normalMap) o.material.normalScale.set(0.6, 0.6);
+  });
   const embrulho = new THREE.Group(); embrulho.add(modelo);
   embrulho.rotation.x = -0.35;       // corpo inclinado para frente, em pose de voo
   embrulho.scale.setScalar(0.8);
@@ -424,6 +669,10 @@ function atualizar(dt){
   const vel = estado === 'jogando' ? velocidade : 6;
   const andar = vel * dt;
   decoracao.forEach(d => { d.obj.position.z += andar * d.fator; reciclar(d.obj, d.comp); });
+  distancia += andar;
+  uniformesAgua.uTempo.value = tempo; uniformesAgua.uRolagem.value = distancia;
+  uniformesVento.uTempo.value = tempo; uniformesVento.uRolagem.value = distancia;
+  moverFloresta(andar);
 
   if (estado === 'jogando') {
     // teclado empurra o alvo
@@ -467,6 +716,10 @@ function atualizar(dt){
 
   // Posição e inclinação: inclina para o lado da curva e para cima ou baixo
   liaRaiz.position.set(lia.x, lia.y, 0);
+  const altura = lia.y - NIVEL_RIO;
+  sombra.position.set(lia.x, NIVEL_RIO + 0.04, 0.3);
+  sombra.scale.setScalar(Math.max(0.4, 1.3 - altura * 0.12));
+  sombra.material.opacity = Math.max(0.08, 0.32 - altura * 0.035);
   const rolagem = Math.max(-0.7, Math.min(0.7, -lia.vx * 0.12));
   const arfagem = Math.max(-0.4, Math.min(0.4, lia.vy * 0.06));
   liaInclina.rotation.z += (rolagem - liaInclina.rotation.z) * Math.min(1, dt * 8);
@@ -505,6 +758,7 @@ function ajustarTamanho(){
   camera.fov = retrato ? 66 : 58;
   camera.position.z = retrato ? 7.2 : 5;
   camera.updateProjectionMatrix();
+  if (composer) composer.setSize(w, h);
 }
 camera.position.set(0, 2.1, 6);
 new ResizeObserver(ajustarTamanho).observe(palco);
@@ -515,7 +769,7 @@ function loop(agora){
   let dt = (agora - ultimo) / 1000; ultimo = agora;
   if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.001;
   atualizar(dt);
-  renderer.render(cena, camera);
+  if (composer) composer.render(); else renderer.render(cena, camera);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
