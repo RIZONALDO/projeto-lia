@@ -179,12 +179,12 @@ catch (e) { btnJogar.textContent = 'Seu navegador não abre jogos 3D'; throw e; 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CELULAR ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
+renderer.toneMappingExposure = 0.88;
 palco.prepend(renderer.domElement);
 
-const COR_NEVOA = 0xE6EED6;
+const COR_NEVOA = 0xC9DCC2;
 const cena = new THREE.Scene();
-cena.fog = new THREE.Fog(COR_NEVOA, 38, 115);
+cena.fog = new THREE.Fog(COR_NEVOA, 45, 125);
 const camera = new THREE.PerspectiveCamera(60, 16 / 10, 0.1, 260);
 cena.add(new THREE.HemisphereLight(0xCFE8FF, 0x5D7A3E, 1.25));
 const sol = new THREE.DirectionalLight(0xFFE7B8, 2.6); sol.position.set(-6, 12, -10); cena.add(sol);
@@ -210,7 +210,7 @@ function comContorno(mat, forca = 0.3, cor = 0xFFF1CC){
   mat.customProgramCacheKey = () => 'contorno';
   return mat;
 }
-function toon(cor, extra = {}){ const { contorno = 0.25, ...resto } = extra; return comContorno(new THREE.MeshToonMaterial({ color: cor, gradientMap: RAMPA, ...resto }), contorno); }
+function toon(cor, extra = {}){ const { contorno = 0.12, ...resto } = extra; return comContorno(new THREE.MeshToonMaterial({ color: cor, gradientMap: RAMPA, ...resto }), contorno); }
 const MAT_VERTICE = toon(0xFFFFFF, { vertexColors: true });   // material único das peças com cor por vértice
 
 // Junta várias partes numa geometria só, com cor por vértice (1 desenho por tipo de peça)
@@ -219,13 +219,24 @@ function parte(geo, cor, matriz){
   if (matriz) g.applyMatrix4(matriz);
   g.deleteAttribute('uv');
   const c = new THREE.Color(cor), n = g.attributes.position.count, arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { const v = 0.9 + Math.random() * 0.2; arr[i*3] = c.r * v; arr[i*3+1] = c.g * v; arr[i*3+2] = c.b * v; }
+  const nor = g.attributes.normal;
+  for (let i = 0; i < n; i++) { const v = (0.95 + Math.random() * 0.1) * (0.72 + 0.38 * (nor.getY(i) * 0.5 + 0.5)); arr[i*3] = c.r * v; arr[i*3+1] = c.g * v; arr[i*3+2] = c.b * v; }
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   return g;
 }
 const M = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
   new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 const juntar = (partes) => BufferGeometryUtils.mergeGeometries(partes, false);
+function bolha(raio, forca = 0.12, seg = 14){   // esfera lisa e levemente irregular, para copas, arbustos e nuvens
+  const g = new THREE.SphereGeometry(raio, seg, Math.round(seg * 0.7)); const p = g.attributes.position;
+  const fx = Math.random() * 10, fz = Math.random() * 10;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + (Math.sin(x * 2.3 / raio + fx) * Math.cos(z * 2.1 / raio + fz) + Math.sin(y * 3.1 / raio)) * forca * 0.5;
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
 function irregular(geo, forca){   // deixa a forma menos perfeita, mais "orgânica"
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * forca; p.setXYZ(i, p.getX(i) * k, p.getY(i) * (1 + (k - 1) * 0.6), p.getZ(i) * k); }
@@ -241,26 +252,20 @@ const ceu = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 16), new THREE.Shad
   fragmentShader: `varying vec3 vDir; uniform vec3 uSol;
     void main(){
       float h = clamp(vDir.y, -0.2, 1.0);
-      vec3 horizonte = vec3(0.95, 0.90, 0.76), meio = vec3(0.52, 0.76, 0.92), topo = vec3(0.22, 0.50, 0.84);
+      vec3 horizonte = vec3(0.80, 0.86, 0.76), meio = vec3(0.48, 0.72, 0.90), topo = vec3(0.20, 0.46, 0.80);
       vec3 cor = mix(horizonte, meio, smoothstep(0.0, 0.22, h));
       cor = mix(cor, topo, smoothstep(0.22, 0.85, h));
       float s = max(dot(normalize(vDir), uSol), 0.0);
-      cor += vec3(1.0, 0.86, 0.6) * (pow(s, 12.0) * 0.45 + pow(s, 400.0) * 1.6);
+      cor += vec3(1.0, 0.86, 0.6) * (pow(s, 16.0) * 0.25 + pow(s, 500.0) * 1.0);
       gl_FragColor = vec4(cor, 1.0);
       #include <colorspace_fragment>
     }`
 }));
 cena.add(ceu);
-// raios de luz entrando pela floresta
-const matRaio = new THREE.MeshBasicMaterial({ color: 0xFFF0C8, transparent: true, opacity: 0.03, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-for (let i = 0; i < 5; i++) {
-  const r = new THREE.Mesh(new THREE.PlaneGeometry(3 + Math.random() * 3, 60), matRaio);
-  r.position.set(-18 + i * 9, 18, -70 - Math.random() * 20); r.rotation.z = 0.35; cena.add(r);
-}
 // morros azulados ao longe
 const matMorro = toon(0x5E8F7A, { contorno: 0.1 });
 for (let i = 0; i < 9; i++) {
-  const m = new THREE.Mesh(irregular(new THREE.IcosahedronGeometry(1, 2), 0.12), matMorro);
+  const m = new THREE.Mesh(bolha(1, 0.12), matMorro);
   const lado = i % 2 ? 1 : -1;
   m.scale.set(18 + Math.random() * 14, 7 + Math.random() * 8, 12);
   m.position.set(lado * (20 + Math.random() * 30), NIVEL_RIO - 2, -120 - Math.random() * 40);
@@ -291,12 +296,12 @@ const agua = new THREE.Mesh(new THREE.PlaneGeometry(14, 220, 1, 1), new THREE.Sh
       vec3 cor = mix(fundo, raso, smoothstep(0.35, 0.95, borda));
       float n = ruido(p * vec2(0.9, 0.35) + vec2(uTempo * 0.25, 0.0)) * 0.6 + ruido(p * vec2(2.2, 0.8) - vec2(0.0, uTempo * 0.6)) * 0.4;
       float faixa = smoothstep(0.66, 0.70, n) - smoothstep(0.74, 0.80, n);          // brilhos em faixas, como desenho
-      cor = mix(cor, vec3(0.78, 0.92, 0.97), faixa * 0.4);
+      cor = mix(cor, vec3(0.70, 0.88, 0.94), faixa * 0.32);
       float sol = smoothstep(0.78, 0.82, ruido(p * vec2(3.0, 1.2) + uTempo * 0.4)) * smoothstep(0.6, 0.0, borda);
       cor += vec3(1.0, 0.92, 0.7) * sol * 0.2;
       float limite = 0.86 + (ruido(vec2(p.y * 0.6, uTempo * 0.5)) - 0.5) * 0.06;    // espuma ondulada na margem
       float espuma = smoothstep(limite, limite + 0.02, borda);
-      cor = mix(cor, vec3(0.93, 0.97, 0.96), espuma * 0.75);
+      cor = mix(cor, vec3(0.86, 0.93, 0.92), espuma * 0.6);
       gl_FragColor = vec4(cor, 1.0);
       #include <colorspace_fragment>
       #include <fog_fragment>
@@ -316,28 +321,43 @@ agua.rotation.x = -Math.PI / 2; agua.position.set(0, NIVEL_RIO, -95); cena.add(a
 const VERDES = [0x3F8F3A, 0x4FA544, 0x2F7A3C, 0x6CB84F];
 const verde = () => VERDES[Math.floor(Math.random() * VERDES.length)];
 function arvoreFrondosa(){
-  const p = [parte(new THREE.CylinderGeometry(0.22, 0.38, 4, 7), 0x7A5233, M(0, 2, 0, 1, 1, 1, 0, 0, 0.06))];
-  for (let i = 0; i < 6; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(1, 1), 0.15), verde(), M((Math.random() - 0.5) * 2.4, 4.4 + Math.random() * 1.4, (Math.random() - 0.5) * 2, 1.2 + Math.random() * 0.6, 1 + Math.random() * 0.4, 1.2 + Math.random() * 0.6)));
+  const alt = 3.2 + Math.random() * 1.2;
+  const p = [parte(new THREE.CylinderGeometry(0.22, 0.42, alt, 8), 0x6E4A2E, M(0, alt / 2, 0, 1, 1, 1, 0, 0, 0.05))];
+  // dois galhos saindo do tronco
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.14, 1.6, 6), 0x6E4A2E, M(-0.55, alt - 0.2, 0, 1, 1, 1, 0, 0, 0.9)));
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.14, 1.5, 6), 0x6E4A2E, M(0.55, alt - 0.1, 0.1, 1, 1, 1, 0, 0, -0.9)));
+  // copa compacta: uma bola grande no meio, outras em volta e por cima, todas se encostando
+  const cor = verde();
+  p.push(parte(bolha(1.6, 0.12), cor, M(0, alt + 1.2, 0, 1.15, 0.85, 1.1)));
+  for (let i = 0; i < 5; i++) { const ang = i / 5 * Math.PI * 2 + Math.random() * 0.4;
+    p.push(parte(bolha(1.0 + Math.random() * 0.3, 0.12), Math.random() < 0.5 ? cor : verde(), M(Math.cos(ang) * 1.35, alt + 0.7 + Math.random() * 0.5, Math.sin(ang) * 1.1, 1, 0.8, 1))); }
+  p.push(parte(bolha(1.0, 0.1), cor, M(0.2, alt + 2.2, -0.1, 1, 0.8, 1)));
   return juntar(p);
 }
 function acaizeiro(){
-  const p = [parte(new THREE.CylinderGeometry(0.1, 0.14, 7, 6), 0x8C7A5B, M(0, 3.5, 0, 1, 1, 1, 0, 0, 0.05))];
-  for (let i = 0; i < 9; i++) {   // folhas longas caindo como as do açaí
-    const folha = new THREE.PlaneGeometry(0.5, 3.2, 1, 6); const pos = folha.attributes.position;
-    for (let k = 0; k < pos.count; k++) { const y = pos.getY(k) + 1.6; pos.setZ(k, -y * y * 0.12); pos.setY(k, y); }
+  const alt = 6.5;
+  const p = [parte(new THREE.CylinderGeometry(0.09, 0.13, alt, 7), 0x8C7A5B, M(0, alt / 2, 0, 1, 1, 1, 0, 0, 0.04))];
+  for (let i = 0; i < 5; i++) p.push(parte(new THREE.TorusGeometry(0.12, 0.025, 4, 10), 0x6F6048, M(0, 0.8 + i * 1.1, 0, 1, 1, 1, Math.PI / 2, 0, 0)));   // anéis do tronco
+  p.push(parte(bolha(0.22, 0.05, 8), 0x5E7A3A, M(0.27, alt, 0, 1, 1.6, 1)));   // palmito no alto
+  // folhas: gotas compridas e achatadas, saindo em leque e caindo para fora
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2, queda = 0.55 + (i % 3) * 0.2;
+    const folha = new THREE.SphereGeometry(1, 10, 6); folha.scale(0.22, 0.035, 1.6); folha.translate(0, 0, 1.5);
+    const pos = folha.attributes.position; for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); pos.setY(k, pos.getY(k) - z * z * 0.12); }
     folha.computeVertexNormals();
-    p.push(parte(folha, verde(), M(0.35, 7, 0, 1, 1, 1, -1.1, (i / 9) * Math.PI * 2, 0)));
+    p.push(parte(folha, verde(), M(0.27, alt + 0.2, 0, 1, 1, 1, queda * 0.35, ang, 0)));
   }
   return juntar(p);
 }
 function samauma(){
   const p = [parte(new THREE.CylinderGeometry(0.6, 1.1, 11, 9), 0x8A6A48, M(0, 5.5, 0))];
   for (let i = 0; i < 5; i++) p.push(parte(new THREE.ConeGeometry(0.5, 2.6, 4), 0x7E5E3E, M(Math.cos(i * 1.26) * 0.9, 1, Math.sin(i * 1.26) * 0.9, 0.5, 1, 1.6, 0, -i * 1.26, 0)));   // raízes de tábua
-  for (let i = 0; i < 9; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(1, 1), 0.12), verde(), M((Math.random() - 0.5) * 7, 11 + Math.random() * 1.5, (Math.random() - 0.5) * 5, 2.4, 1.1, 2.2)));
+  const cs = verde(); p.push(parte(bolha(1, 0.1), cs, M(0, 11.6, 0, 4.2, 1.5, 3.6)));
+  for (let i = 0; i < 7; i++) { const ang = i / 7 * Math.PI * 2; p.push(parte(bolha(1, 0.12), i % 2 ? cs : verde(), M(Math.cos(ang) * 3.2, 11 + Math.random() * 0.8, Math.sin(ang) * 2.6, 2, 1, 1.8))); }
   return juntar(p);
 }
 function arbusto(){
-  const p = []; for (let i = 0; i < 4; i++) p.push(parte(irregular(new THREE.IcosahedronGeometry(0.7, 1), 0.15), verde(), M((Math.random() - 0.5) * 1.4, 0.4 + Math.random() * 0.3, (Math.random() - 0.5) * 1.2)));
+  const p = [], cor = verde(); for (let i = 0; i < 5; i++) p.push(parte(bolha(0.6 + Math.random() * 0.25, 0.15), i < 3 ? cor : verde(), M((Math.random() - 0.5) * 1.3, 0.45 + Math.random() * 0.3, (Math.random() - 0.5) * 1.1, 1, 0.8, 1)));
   return juntar(p);
 }
 function pedra(){
@@ -435,10 +455,10 @@ campo(flor, CELULAR ? 350 : 900, [0xFFD447, 0xF7A6C4, 0xFFFFFF, 0xE8573A], 0.8, 
 // ---------- Nuvens fofas ----------
 const decoracao = [];
 function reciclar(obj, comprimento){ if (obj.position.z > 8) obj.position.z -= comprimento; }
-const matNuvem = comContorno(new THREE.MeshToonMaterial({ color: 0xFFFFFF, gradientMap: RAMPA, emissive: 0x8A9AA8, emissiveIntensity: 0.35 }), 0.4, 0xFFE6B0);
+const matNuvem = comContorno(new THREE.MeshToonMaterial({ color: 0xF1F4F2, gradientMap: RAMPA, emissive: 0x8A9AA8, emissiveIntensity: 0.12 }), 0.15, 0xFFE6B0);
 for (let i = 0; i < (CELULAR ? 8 : 12); i++) {
   const partes = [];
-  for (let k = 0; k < 5; k++) partes.push(irregular(new THREE.IcosahedronGeometry(1 + Math.random() * 0.8, 1), 0.08).translate(k * 1.3 - 2.6, Math.random() * 0.6, Math.random() * 0.8));
+  for (let k = 0; k < 5; k++) partes.push(bolha(1 + Math.random() * 0.8, 0.06, 12).translate(k * 1.3 - 2.6, Math.random() * 0.6, Math.random() * 0.8));
   const n = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(partes.map(g => { g.deleteAttribute('uv'); return g; })), matNuvem);
   n.scale.setScalar(1 + Math.random() * 0.8);
   n.position.set((Math.random() - 0.5) * 60, 12 + Math.random() * 6, -Math.random() * 130 + 8);
@@ -465,7 +485,7 @@ const matMoita = toon(0x3F8F3A);
 const matCipo = toon(0x5E8F3A);
 const geoColuna = irregular(new THREE.CylinderGeometry(0.55, 0.7, 1, 10, 6), 0.05);
 const geoGalho = new THREE.CylinderGeometry(0.24, 0.3, 1, 8);
-const geoMoita = irregular(new THREE.IcosahedronGeometry(0.65, 1), 0.15);
+const geoMoita = bolha(0.65, 0.15);
 const geoCipo = new THREE.CylinderGeometry(0.03, 0.03, 1, 4);
 const geoFruta = new THREE.IcosahedronGeometry(0.3, 2);
 const matFruta = comContorno(new THREE.MeshToonMaterial({ color: 0xF3B23E, gradientMap: RAMPA, emissive: 0xFFB020, emissiveIntensity: 0.9 }), 0.5, 0xFFFFFF);
@@ -490,7 +510,7 @@ function criarObstaculo(z){
   let o;
   if (Math.random() < 0.45) {
     const x = (Math.random() * 2 - 1) * (LIM_X - 0.4);
-    const col = new THREE.Mesh(geoColuna, matTronco); col.scale.y = 14; col.position.set(x, NIVEL_RIO + 7, 0); g.add(col);
+    const col = new THREE.Mesh(geoColuna, matTronco); col.scale.y = 40; col.position.set(x, NIVEL_RIO + 20, 0); g.add(col);
     const musgo = new THREE.Mesh(geoColuna, matMusgo); musgo.scale.set(1.04, 1.6, 1.04); musgo.position.set(x, NIVEL_RIO + 0.6, 0); g.add(musgo);
     folhas(g, x, LIM_Y_MAX + 1.4, 5);
     o = { tipo: 'coluna', x, meia: 0.6 };
@@ -595,7 +615,7 @@ new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
     const antigo = o.material;   // troca o material realista por um de desenho, mantendo a textura da Lia
-    o.material = comContorno(new THREE.MeshToonMaterial({ map: antigo.map, normalMap: antigo.normalMap, gradientMap: RAMPA_LIA, side: THREE.DoubleSide }), 0.45, 0xFFF1CC);
+    o.material = comContorno(new THREE.MeshToonMaterial({ map: antigo.map, normalMap: antigo.normalMap, gradientMap: RAMPA_LIA, side: THREE.DoubleSide }), 0.22, 0xFFE2B0);
     if (o.material.normalMap) o.material.normalScale.set(0.6, 0.6);
   });
   const embrulho = new THREE.Group(); embrulho.add(modelo);
