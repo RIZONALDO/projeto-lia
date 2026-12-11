@@ -872,7 +872,10 @@ function volumeMusica(v, segundos = 0.6){
 function somMoeda(){
   if (!audio.ctx || !audio.moeda || audio.mudo) return;
   const f = audio.ctx.createBufferSource(); f.buffer = audio.moeda; f.playbackRate.value = 0.96 + Math.random() * 0.1;
-  const g = audio.ctx.createGain(); g.gain.value = 0.25; f.connect(g); g.connect(audio.geral); f.start();
+  // só o começo do brilho (0,25 s), sumindo no fim para não cortar seco
+  const t = audio.ctx.currentTime, dur = 0.25;
+  const g = audio.ctx.createGain(); g.gain.setValueAtTime(0.15, t); g.gain.setValueAtTime(0.15, t + dur * 0.4); g.gain.linearRampToValueAtTime(0, t + dur);
+  f.connect(g); g.connect(audio.geral); f.start(t, 0, dur + 0.02);
 }
 // Batida: um "tum" grave com um estalo de madeira, feito na hora (sem arquivo)
 function somBatida(){
