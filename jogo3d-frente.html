@@ -92,10 +92,25 @@ html.tela-cheia .btn-som{top:60px}
 .relogio.pouco{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
 @keyframes pulsa{to{transform:scale(1.08)}}
 .aviso{position:absolute; top:28%; left:50%; transform:translateX(-50%); max-width:80%; padding:.5rem .95rem; border-radius:14px; background:rgba(255,255,255,.92); color:var(--fg); font-style:italic; text-align:center; pointer-events:none; box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
-.trilha{position:absolute; left:16px; right:16px; bottom:16px; height:12px; border-radius:99px; background:rgba(27,39,33,.45); pointer-events:none}
-.trilha-cheia{position:absolute; left:0; top:0; bottom:0; width:0; border-radius:99px; background:var(--amarelo)}
-.trilha-lia{position:absolute; top:50%; left:0; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:#D7322B; border:3px solid #FFFFFF}
-.trilha-fim{position:absolute; right:-4px; bottom:16px; padding:.1rem .5rem; border-radius:8px; background:var(--terracota); color:#FFFFFF; font-size:.8rem}
+/* Painel da missão: status, trilha com a Lia indo até o avião e os números da fase */
+.missao{position:absolute; left:10px; right:10px; bottom:max(10px, env(safe-area-inset-bottom, 0px)); padding:.55rem .8rem .6rem; border:1px solid rgba(255,255,255,.2); border-radius:16px; background:rgba(20,28,24,.55); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:#FFFFFF; font-size:.78rem; line-height:1.25; pointer-events:none; box-shadow:0 8px 24px -12px rgba(0,0,0,.5)}
+.missao[hidden]{display:none}
+.missao-topo{display:flex; align-items:center; justify-content:space-between; gap:.5rem}
+.missao-titulo{font-weight:500; letter-spacing:.02em; opacity:.92; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.missao-titulo small{display:block; font-size:.68rem; font-weight:400; letter-spacing:.12em; text-transform:uppercase; opacity:.7}
+.missao-status{flex:none; display:inline-flex; align-items:center; gap:.35rem; padding:.18rem .6rem; border-radius:99px; font-size:.72rem; font-weight:500; background:#3E8C4E}
+.missao-status::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.9}
+.missao-status.apertado{background:#F3B23E; color:#3A2A08}
+.missao-status.atrasado{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
+.barra{position:relative; height:28px; margin:.35rem 40px 0 6px}
+.barra-trilho{position:absolute; left:0; right:0; top:50%; height:6px; margin-top:-3px; border-radius:99px; background:repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 8px, rgba(255,255,255,.1) 8px 14px)}
+.trilha-cheia{position:absolute; left:0; top:50%; height:6px; margin-top:-3px; width:0; border-radius:99px; background:linear-gradient(90deg, #F3B23E, #FFD978)}
+.trilha-lia{position:absolute; top:50%; left:0; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #FF6A5C, #C3241D); border:2px solid #FFFFFF; box-shadow:0 0 0 3px rgba(243,178,62,.35)}
+.barra-aviao{position:absolute; right:-42px; top:50%; width:44px; height:24px; margin-top:-13px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.missao-dados{display:grid; grid-template-columns:repeat(3, 1fr); gap:.4rem; margin-top:.3rem}
+.missao-dados div{display:flex; flex-direction:column; padding-top:.3rem; border-top:1px solid rgba(255,255,255,.14)}
+.missao-dados b{font-size:1rem; font-weight:500; font-variant-numeric:tabular-nums}
+.missao-dados span{font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; opacity:.7}
 
 /* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
 .btn-sair{position:absolute; top:10px; right:10px; z-index:6; display:none}
@@ -133,7 +148,34 @@ html.tela-cheia .btn-sair{display:flex}
       <div class="placar" id="placar" hidden>0</div>
       <div class="relogio" id="relogio" hidden>1:00</div>
       <div class="aviso" id="aviso" hidden></div>
-      <div class="trilha" id="trilha" hidden><div class="trilha-cheia" id="trilha-cheia"></div><span class="trilha-lia" id="trilha-lia"></span><span class="trilha-fim">Hangar</span></div>
+      <div class="missao" id="trilha" hidden>
+        <div class="missao-topo">
+          <div class="missao-titulo"><small>Missão · Fase 1</small>Pegar o voo da Aliança</div>
+          <span class="missao-status" id="missao-status">No horário</span>
+        </div>
+        <div class="barra">
+          <div class="barra-trilho"></div>
+          <div class="trilha-cheia" id="trilha-cheia"></div>
+          <span class="trilha-lia" id="trilha-lia"></span>
+          <svg class="barra-aviao" viewBox="0 0 44 24" aria-hidden="true">
+            <path d="M5 8 L2 2.5 H6.5 L12 9 Z" fill="#F4F2EC"/>
+            <path d="M3 13 Q3 9.5 9 9.5 H33 Q39 9.8 40.5 13 Q39 16 33 16 H9 Q3 16 3 13 Z" fill="#F4F2EC"/>
+            <rect x="7" y="12.2" width="28" height="1.6" fill="#984D26"/>
+            <rect x="9" y="14.1" width="24" height=".8" fill="#F3B23E"/>
+            <rect x="15" y="6.6" width="15" height="2.4" rx="1.2" fill="#F4F2EC" stroke="#C9C4B6" stroke-width=".5"/>
+            <rect x="27.5" y="10.6" width="5" height="1.6" rx=".5" fill="#22282C"/>
+            <path d="M36 9.6 Q40 10 40.5 13 Q40 15.6 37 16 Z" fill="#984D26"/>
+            <rect x="41" y="7" width="1.4" height="12" rx=".7" fill="#22282C"/>
+            <path d="M14 16 L12.5 20 M28 16 L29.5 20" stroke="#8E9499" stroke-width="1"/>
+            <circle cx="12.5" cy="20.5" r="1.8" fill="#22282C"/><circle cx="29.5" cy="20.5" r="1.8" fill="#22282C"/>
+          </svg>
+        </div>
+        <div class="missao-dados">
+          <div><b id="m-dist">1.400 m</b><span>até o hangar</span></div>
+          <div><b id="m-vel">0 km/h</b><span>velocidade</span></div>
+          <div><b id="m-moedas">0</b><span>moedas</span></div>
+        </div>
+      </div>
 
       <div class="tela" id="tela-inicio">
         <img src="img/expr-alegre.jpg" alt="A Lia sorrindo">
@@ -915,6 +957,22 @@ let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, proximoSpawn = 0;
 let percorrido = 0, restante = TEMPO_LIMITE, velMundo = 6, tempoChegada = 0, avisoAte = 0;
 const relogio = document.getElementById('relogio'), aviso = document.getElementById('aviso'), trilha = document.getElementById('trilha');
 const trilhaCheia = document.getElementById('trilha-cheia'), trilhaLia = document.getElementById('trilha-lia');
+const mStatus = document.getElementById('missao-status'), mDist = document.getElementById('m-dist'), mVel = document.getElementById('m-vel'), mMoedas = document.getElementById('m-moedas');
+let moedas = 0, proximoPainel = 0;
+// Atualiza o painel da missão 10 vezes por segundo (não precisa ser a cada quadro)
+function atualizarPainel(){
+  const falta = Math.max(0, DIST_HANGAR - percorrido);
+  mDist.textContent = Math.ceil(falta).toLocaleString('pt-BR') + ' m';
+  mVel.textContent = Math.round(velocidade * 3) + ' km/h';
+  mMoedas.textContent = moedas;
+  // previsão de chegada: acelera (0,6 por segundo) até a velocidade máxima e segue nela
+  const tAcel = (VEL_MAX - velocidade) / 0.6, dAcel = (velocidade + VEL_MAX) / 2 * tAcel;
+  const previsto = dAcel >= falta ? falta / ((velocidade + VEL_MAX) / 2) : tAcel + (falta - dAcel) / VEL_MAX;
+  const folga = restante - previsto;
+  const tipo = folga > 5 ? '' : folga > 0 ? 'apertado' : 'atrasado';
+  mStatus.className = 'missao-status' + (tipo ? ' ' + tipo : '');
+  mStatus.textContent = tipo === 'atrasado' ? 'Atrasada!' : tipo === 'apertado' ? 'Apertado' : 'No horário';
+}
 
 function reiniciar(){
   limparMundo();
@@ -928,7 +986,7 @@ function reiniciar(){
 function comecar(){
   if (!modeloPronto) return;
   ligarSom(); volumeMusica(0.45);
-  reiniciar(); estado = 'jogando';
+  reiniciar(); estado = 'jogando'; moedas = 0; atualizarPainel();
   telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false; relogio.hidden = false; trilha.hidden = false;
   const r = palco.getBoundingClientRect();
   if (r.top < 60 || r.bottom > window.innerHeight) palco.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1116,7 +1174,7 @@ function atualizar(dt){
         f.userData.pega += dt;
         f.position.y += dt * 3; f.rotation.y += dt * 18; f.scale.setScalar(Math.max(0.01, 1 - f.userData.pega * 3));
         if (f.userData.pega > 0.33) f.visible = false;
-      } else if (Math.abs(f.position.z) < 0.8 && Math.hypot(f.position.x - lia.x, f.position.y - lia.y) < RAIO_LIA + 0.38) { f.userData.pega = 0; ganhar(1); somMoeda(); }
+      } else if (Math.abs(f.position.z) < 0.8 && Math.hypot(f.position.x - lia.x, f.position.y - lia.y) < RAIO_LIA + 0.38) { f.userData.pega = 0; ganhar(1); moedas++; somMoeda(); }
     }
     const fundo = obstaculos.reduce((m, o) => Math.min(m, o.g.position.z), 0);
     // nenhum obstáculo no pátio do hangar
@@ -1131,6 +1189,7 @@ function atualizar(dt){
     relogio.classList.toggle('pouco', restante <= 10);
     const prog = Math.min(1, percorrido / DIST_HANGAR) * 100;
     trilhaCheia.style.width = prog + '%'; trilhaLia.style.left = prog + '%';
+    if (tempo > proximoPainel) { proximoPainel = tempo + 0.1; atualizarPainel(); }
     const zAviao = hangar.position.z + POS_AVIAO;
     if (zAviao > -(velMundo / 3 + 9)) fimDeJogo(true);       // freando agora, o avião para logo na frente da Lia
     else if (restante <= 0) fimDeJogo(false);
