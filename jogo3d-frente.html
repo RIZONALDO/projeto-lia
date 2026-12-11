@@ -39,7 +39,7 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
 
 .jogo-area{display:grid; grid-template-columns:auto minmax(0, 320px); justify-content:center; gap:1.75rem; align-items:start; padding-bottom:3rem}
 @media (max-width: 900px){ .jogo-area{grid-template-columns:1fr} }
-.palco{position:relative; width:100%; aspect-ratio:16/10; cursor:crosshair; touch-action:none; max-height:calc(100svh - 90px); border-radius:18px; overflow:hidden; box-shadow:0 20px 40px -24px rgba(44,95,58,.6); background:linear-gradient(#8FCBE4, #DDF0E6 70%); touch-action:manipulation; user-select:none; -webkit-user-select:none; scroll-margin-top:76px}
+.palco{position:relative; width:100%; aspect-ratio:16/10; cursor:crosshair; max-height:calc(100svh - 90px); border-radius:18px; overflow:hidden; box-shadow:0 20px 40px -24px rgba(44,95,58,.6); background:linear-gradient(#8FCBE4, #DDF0E6 70%); touch-action:none; user-select:none; -webkit-user-select:none; scroll-margin-top:76px}
 @media (max-width: 600px){ .palco{aspect-ratio:3/4} }
 .palco canvas{display:block; width:100%; height:100%}
 
@@ -75,6 +75,12 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
   .topo h1{font-size:1.7rem}
   #palco{border-radius:14px; height:calc(100svh - 74px); aspect-ratio:auto}
 }
+
+/* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
+.btn-sair{position:absolute; top:10px; right:10px; z-index:5; width:44px; height:44px; border:0; border-radius:50%; background:rgba(0,0,0,.35); color:#FFFFFF; font-size:1.4rem; line-height:1; cursor:pointer; display:none}
+html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
+html.tela-cheia #palco{position:fixed; inset:0; z-index:1000; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; aspect-ratio:auto; margin:0; border-radius:0; box-shadow:none; touch-action:none}
+html.tela-cheia .btn-sair{display:block}
 </style>
 <script type="importmap">
 { "imports": {
@@ -101,6 +107,7 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
 
   <div class="jogo-area">
     <div class="palco" id="palco">
+      <button class="btn-sair" id="btn-sair" type="button" aria-label="Sair da tela cheia">✕</button>
       <div class="placar" id="placar" hidden>0</div>
 
       <div class="tela" id="tela-inicio">
@@ -964,6 +971,36 @@ function loop(agora){
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+</script>
+<script>
+/* No celular, Jogar abre o palco em tela cheia e trava a rolagem da página. */
+(function(){
+  const palco = document.getElementById('palco');
+  const raiz = document.documentElement;
+  const celular = matchMedia('(pointer: coarse)').matches || innerWidth <= 900;
+  // dentro do palco o dedo nunca rola a página
+  palco.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  function entrar(){
+    if (!celular || raiz.classList.contains('tela-cheia')) return;
+    raiz.classList.add('tela-cheia');
+    const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+    if (pedir) { try { const p = pedir.call(raiz, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  function sair(){
+    raiz.classList.remove('tela-cheia');
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    const fechar = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fs && fechar) { try { const p = fechar.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  // o botão Voltar do Android sai da tela cheia do navegador: sai junto do modo de jogo
+  function mudou(){ if (!(document.fullscreenElement || document.webkitFullscreenElement)) raiz.classList.remove('tela-cheia'); }
+  document.addEventListener('fullscreenchange', mudou);
+  document.addEventListener('webkitfullscreenchange', mudou);
+  document.getElementById('btn-jogar').addEventListener('click', entrar);
+  document.getElementById('btn-denovo').addEventListener('click', entrar);
+  document.getElementById('btn-sair').addEventListener('click', (e) => { e.stopPropagation(); sair(); });
+  document.getElementById('btn-sair').addEventListener('pointerdown', (e) => e.stopPropagation());
+})();
 </script>
 </body>
 </html>
