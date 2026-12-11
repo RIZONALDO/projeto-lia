@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Voo da Lia para dentro da floresta: a câmera atrás da Lia, que voa sobre o rio batendo as asas.">
+<link rel="icon" type="image/png" href="img/lia-selo.png">
+<title>Voo da Lia: para dentro da floresta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Jost:wght@400;500&display=swap">
+<style>
+/* Mesmas cores e fontes da página do projeto. */
+:root{
+  color-scheme:light;
+  --bg:#F6F8F3; --mata:#E1ECDF; --surface:#FFFFFF;
+  --fg:#1B2721; --muted:#4A5850; --line:#D0DACF;
+  --floresta:#2C5F3A; --verde:#3E8C4E; --terracota:#984D26; --amarelo:#F3B23E; --rio:#3B7BA8;
+  --display:"Young Serif", Georgia, serif;
+  --body:"Jost", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:17px; line-height:1.6}
+h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin:0; line-height:1.15}
+:focus-visible{outline:3px solid var(--amarelo); outline-offset:2px; border-radius:4px}
+.wrap{max-width:1100px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+
+.nav{position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex; align-items:center; gap:1rem; padding-block:.55rem}
+.brand{display:flex; align-items:center; gap:.55rem; font-family:var(--display); color:var(--floresta); font-size:1.15rem; text-decoration:none}
+.brand img{width:46px; height:46px; border-radius:50%}
+.voltar{margin-left:auto; padding:.45rem 1rem; border-radius:99px; border:1px solid var(--line); color:var(--floresta); text-decoration:none; font-weight:500; font-size:.95rem; white-space:nowrap}
+.voltar:hover{background:var(--mata)}
+
+.topo{padding-block:2rem 1rem}
+.eyebrow{font-size:.82rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--terracota)}
+.topo h1{font-size:clamp(2.2rem, 6vw, 3.4rem); margin-top:.3rem}
+.topo p{color:var(--muted); max-width:60ch; margin:.6rem 0 0}
+
+.jogo-area{display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:1.75rem; align-items:start; padding-bottom:3rem}
+@media (max-width: 900px){ .jogo-area{grid-template-columns:1fr} }
+.palco{position:relative; width:100%; aspect-ratio:16/10; cursor:crosshair; touch-action:none; max-height:calc(100svh - 90px); border-radius:18px; overflow:hidden; box-shadow:0 20px 40px -24px rgba(44,95,58,.6); background:linear-gradient(#8FCBE4, #DDF0E6 70%); touch-action:manipulation; user-select:none; -webkit-user-select:none; scroll-margin-top:76px}
+@media (max-width: 600px){ .palco{aspect-ratio:3/4} }
+.palco canvas{display:block; width:100%; height:100%}
+
+.placar{position:absolute; top:12px; left:0; right:0; text-align:center; font-family:var(--display); font-size:2.6rem; color:#FFFFFF; text-shadow:0 2px 0 rgba(0,0,0,.25); pointer-events:none}
+.tela{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.7rem; padding:1.5rem; text-align:center; background:rgba(246,248,243,.88)}
+.tela[hidden]{display:none}
+.tela img{width:120px; height:120px; border-radius:50%; object-fit:cover; border:4px solid var(--surface); box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
+.tela h2{font-size:1.9rem}
+.tela p{margin:0; color:var(--muted)}
+.tela .fala{font-style:italic; color:var(--fg)}
+.botao{margin-top:.3rem; padding:.8rem 1.8rem; border:0; border-radius:99px; background:var(--floresta); color:#FFFFFF; font:500 1.1rem/1 var(--body); cursor:pointer}
+.botao:hover{background:var(--verde)}
+.botao[disabled]{opacity:.55; cursor:wait}
+.carregando{font-size:.95rem; color:var(--muted)}
+
+.dicas{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:1.4rem 1.5rem}
+.dicas h2{font-size:1.5rem; margin-bottom:.6rem}
+.dicas ul{margin:0; padding-left:1.2rem}
+.dicas li{margin-bottom:.4rem}
+.dicas kbd{font-family:var(--body); font-size:.85rem; padding:.05rem .45rem; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; background:var(--bg)}
+.outro{margin-top:1.3rem; padding-top:1.1rem; border-top:1px solid var(--line); font-size:.95rem; color:var(--muted)}
+.outro a{color:var(--floresta); font-weight:500}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Navegação">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/lia-selo.png" alt="" width="46" height="46"><span>Projeto Lia</span></a>
+    <a class="voltar" href="index.html">← Voltar ao projeto</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="topo">
+    <div class="eyebrow">Jogos</div>
+    <h1>Voo da Lia: para dentro da floresta</h1>
+    <p>A câmera vai atrás da Lia, que voa sobre o rio batendo as asas. Desvie dos troncos e galhos e pegue as frutinhas douradas.</p>
+  </header>
+
+  <div class="jogo-area">
+    <div class="palco" id="palco">
+      <div class="placar" id="placar" hidden>0</div>
+
+      <div class="tela" id="tela-inicio">
+        <img src="img/expr-alegre.jpg" alt="A Lia sorrindo">
+        <h2>Vamos voar?</h2>
+        <p>Arraste o dedo ou mova o mouse para guiar a Lia.</p>
+        <button class="botao" id="btn-jogar" type="button" disabled>Carregando a Lia…</button>
+        <p id="recorde-inicio"></p>
+      </div>
+
+      <div class="tela" id="tela-fim" hidden>
+        <img id="fim-foto" src="img/expr-atrapalhada.jpg" alt="A Lia atrapalhada">
+        <h2 id="fim-titulo">Opa!</h2>
+        <p class="fala" id="fim-fala"></p>
+        <p><b id="fim-pontos">0</b> pontos · recorde <b id="fim-recorde">0</b></p>
+        <button class="botao" id="btn-denovo" type="button">Jogar de novo</button>
+      </div>
+    </div>
+
+    <aside class="dicas">
+      <h2>Como jogar</h2>
+      <ul>
+        <li>Arraste o dedo ou mova o mouse: a Lia vai para onde você apontar.</li>
+        <li>No teclado: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
+        <li>Cada tronco ou galho que passar: <b>1 ponto</b>.</li>
+        <li>Frutinha dourada: <b>2 pontos</b>.</li>
+        <li>A floresta vai ficando mais rápida!</li>
+      </ul>
+      <p class="outro">Outras versões: <a href="jogo3d.html">Voo da Lia 3D de lado</a> · <a href="jogos.html">clássico 2D</a></p>
+    </aside>
+  </div>
+</main>
+
+<script type="module">
+/* =========================================================
+   VOO DA LIA: PARA DENTRO DA FLORESTA
+   A câmera fica atrás da Lia. Ela não sai do lugar em profundidade:
+   os troncos, galhos e frutas vêm do fundo (z negativo) na direção da câmera.
+   Você move a Lia para os lados e para cima e para baixo.
+   ========================================================= */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------- Ajustes do jogo ----------
+const VEL_INICIAL = 13;       // velocidade com que a floresta vem
+const VEL_MAX = 24;
+const DIST_SPAWN = -70;       // onde os obstáculos nascem
+const ESPACO = 15;            // distância entre obstáculos
+const LIM_X = 3.4, LIM_Y_MIN = -1.3, LIM_Y_MAX = 3.2;  // até onde a Lia pode ir
+const RAIO_LIA = 0.6;
+const NIVEL_RIO = -2.6;
+
+const palco = document.getElementById('palco');
+const placar = document.getElementById('placar');
+const telaInicio = document.getElementById('tela-inicio');
+const telaFim = document.getElementById('tela-fim');
+const btnJogar = document.getElementById('btn-jogar');
+
+let recorde = 0;
+try { recorde = Number(localStorage.getItem('lia-voo-frente-recorde')) || 0; } catch (e) {}
+function salvarRecorde(){ try { localStorage.setItem('lia-voo-frente-recorde', recorde); } catch (e) {} }
+document.getElementById('recorde-inicio').textContent = recorde > 0 ? 'Seu recorde: ' + recorde : '';
+
+// ---------- Cena ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { btnJogar.textContent = 'Seu navegador não abre jogos 3D'; throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+palco.prepend(renderer.domElement);
+
+const cena = new THREE.Scene();
+cena.fog = new THREE.Fog(0xDDF0E6, 25, 70);
+const camera = new THREE.PerspectiveCamera(60, 16 / 10, 0.1, 140);
+cena.add(new THREE.HemisphereLight(0xFFFFFF, 0x6E8F6A, 1.6));
+const sol = new THREE.DirectionalLight(0xFFF1D6, 2.2); sol.position.set(3, 8, 5); cena.add(sol);
+
+// Rio e margens
+const rio = new THREE.Mesh(new THREE.PlaneGeometry(14, 200), new THREE.MeshLambertMaterial({ color: 0x3B7BA8 }));
+rio.rotation.x = -Math.PI / 2; rio.position.set(0, NIVEL_RIO, -60); cena.add(rio);
+[-1, 1].forEach(lado => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(40, 200), new THREE.MeshLambertMaterial({ color: 0x4F8F55 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(lado * 27, NIVEL_RIO + 0.05, -60); cena.add(m);
+});
+
+// Coisas que vêm do fundo e voltam para o fundo quando passam da câmera
+const decoracao = [];   // { obj, fator }
+function reciclar(obj, comprimento){ if (obj.position.z > 8) obj.position.z -= comprimento; }
+
+// brilhos na água
+const matBrilho = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.45 });
+for (let i = 0; i < 40; i++) {
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1.4), matBrilho);
+  b.rotation.x = -Math.PI / 2;
+  b.position.set((Math.random() - 0.5) * 12, NIVEL_RIO + 0.02, -Math.random() * 90 + 8);
+  cena.add(b); decoracao.push({ obj: b, fator: 1, comp: 90 });
+}
+// floresta nas duas margens
+const geoCopa = new THREE.ConeGeometry(1.6, 5, 7);
+const geoTroncoArv = new THREE.CylinderGeometry(0.2, 0.28, 1.6, 6);
+const matCopa = [new THREE.MeshLambertMaterial({ color: 0x2C5F3A }), new THREE.MeshLambertMaterial({ color: 0x3E8C4E })];
+const matTroncoArv = new THREE.MeshLambertMaterial({ color: 0x7A5233 });
+for (let i = 0; i < 70; i++) {
+  const lado = i % 2 ? 1 : -1;
+  const arv = new THREE.Group();
+  const copa = new THREE.Mesh(geoCopa, matCopa[i % 2]); copa.position.y = 3.2; arv.add(copa);
+  const tr = new THREE.Mesh(geoTroncoArv, matTroncoArv); tr.position.y = 0.8; arv.add(tr);
+  arv.scale.setScalar(0.9 + Math.random() * 0.9);
+  arv.position.set(lado * (7.5 + Math.random() * 9), NIVEL_RIO, -Math.random() * 90 + 8);
+  cena.add(arv); decoracao.push({ obj: arv, fator: 1, comp: 90 });
+}
+// nuvens
+const matNuvem = new THREE.MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x99A8A0 });
+for (let i = 0; i < 10; i++) {
+  const n = new THREE.Group();
+  for (let k = 0; k < 4; k++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(1 + Math.random() * 0.7, 10, 8), matNuvem);
+    s.position.set(k * 1.2 - 1.8, Math.random() * 0.5, Math.random() * 0.8); n.add(s);
+  }
+  n.position.set((Math.random() - 0.5) * 40, 9 + Math.random() * 4, -Math.random() * 110 + 8);
+  cena.add(n); decoracao.push({ obj: n, fator: 0.25, comp: 110 });
+}
+
+// ---------- Obstáculos e frutas ----------
+const matTronco = new THREE.MeshLambertMaterial({ color: 0x8A5A34 });
+const matMoita = new THREE.MeshLambertMaterial({ color: 0x2C5F3A });
+const geoColuna = new THREE.CylinderGeometry(0.55, 0.65, 1, 12);
+const geoGalho = new THREE.BoxGeometry(1, 0.45, 0.6);
+const geoMoita = new THREE.SphereGeometry(0.6, 10, 8);
+const geoFruta = new THREE.SphereGeometry(0.3, 14, 10);
+const matFruta = new THREE.MeshStandardMaterial({ color: 0xF3B23E, emissive: 0x7A4A00, roughness: 0.35 });
+
+let obstaculos = [];   // { g, tipo, x, y, meia, contado }
+let frutas = [];
+
+function folhas(g, x, y, qtd){
+  for (let i = 0; i < qtd; i++) {
+    const m = new THREE.Mesh(geoMoita, matMoita);
+    m.position.set(x + (Math.random() - 0.5) * 1.2, y + (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6);
+    g.add(m);
+  }
+}
+
+function criarObstaculo(z){
+  const g = new THREE.Group();
+  const sorte = Math.random();
+  let o;
+  if (sorte < 0.45) {
+    // tronco em pé, do rio até o alto
+    const x = (Math.random() * 2 - 1) * (LIM_X - 0.4);
+    const col = new THREE.Mesh(geoColuna, matTronco); col.scale.y = 14; col.position.set(x, NIVEL_RIO + 7, 0); g.add(col);
+    folhas(g, x, LIM_Y_MAX + 1.4, 4);
+    o = { tipo: 'coluna', x, meia: 0.6 };
+  } else {
+    // galho atravessado, deixando uma passagem para cima ou para baixo
+    const y = LIM_Y_MIN + 0.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.8);
+    const deEsquerda = Math.random() < 0.5;
+    const comprimento = 4.2 + Math.random() * 2.2;
+    const x0 = deEsquerda ? -LIM_X - 1.2 : LIM_X + 1.2 - comprimento;
+    const galho = new THREE.Mesh(geoGalho, matTronco); galho.scale.x = comprimento; galho.position.set(x0 + comprimento / 2, y, 0); galho.rotation.z = (Math.random() - 0.5) * 0.12; g.add(galho);
+    folhas(g, deEsquerda ? x0 + comprimento - 0.2 : x0 + 0.2, y + 0.2, 3);
+    o = { tipo: 'galho', y, x0, x1: x0 + comprimento, meia: 0.3 };
+  }
+  g.position.z = z; cena.add(g);
+  o.g = g; o.contado = false; obstaculos.push(o);
+  // frutinha entre um obstáculo e o próximo
+  if (Math.random() < 0.7) {
+    const f = new THREE.Mesh(geoFruta, matFruta);
+    f.position.set((Math.random() * 2 - 1) * (LIM_X - 0.5), LIM_Y_MIN + 0.3 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.6), z + ESPACO / 2);
+    cena.add(f); frutas.push(f);
+  }
+}
+
+function limparMundo(){
+  obstaculos.forEach(o => cena.remove(o.g)); frutas.forEach(f => cena.remove(f));
+  obstaculos = []; frutas = [];
+}
+
+// ---------- A Lia ----------
+const liaRaiz = new THREE.Group();
+const liaInclina = new THREE.Group();
+liaRaiz.add(liaInclina); cena.add(liaRaiz);
+let modeloPronto = false;
+
+const OSSOS = {
+  asaE: 'Bone_014', antE: 'Bone_013', pontaE: 'Bone_012',
+  asaD: 'Bone_018', antD: 'Bone_017', pontaD: 'Bone_016',
+  coxaE: 'Bone_007', joelhoE: 'Bone_006', coxaD: 'Bone_011', joelhoD: 'Bone_010',
+  pescoco: 'Bone_021', peito: 'Bone_001'
+};
+const ossos = {};
+let temRig = false;
+function prepararOssos(modelo){
+  modelo.updateMatrixWorld(true);
+  const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0);
+  for (const chave in OSSOS) {
+    const osso = modelo.getObjectByName(OSSOS[chave]); if (!osso) continue;
+    const qw = new THREE.Quaternion(); osso.getWorldQuaternion(qw); const inv = qw.clone().invert();
+    ossos[chave] = { osso, repouso: osso.quaternion.clone(), eixoZ: Z.clone().applyQuaternion(inv), eixoX: X.clone().applyQuaternion(inv) };
+  }
+  temRig = !!(ossos.asaE && ossos.asaD);
+}
+const qTmp = new THREE.Quaternion();
+function pose(chave, z, x){
+  const o = ossos[chave]; if (!o) return;
+  o.osso.quaternion.copy(o.repouso);
+  if (z) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoZ, z));
+  if (x) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoX, x));
+}
+
+new GLTFLoader().load('modelos/lia-rig.glb', (gltf) => {
+  const modelo = gltf.scene;
+  prepararOssos(modelo);
+  modelo.rotation.y = Math.PI;       // o modelo olha para +Z; giramos para olhar para dentro da tela (-Z)
+  const caixa = new THREE.Box3().setFromObject(modelo);
+  modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
+  modelo.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+  const embrulho = new THREE.Group(); embrulho.add(modelo);
+  embrulho.rotation.x = -0.6;       // corpo deitado para frente, em pose de voo
+  embrulho.scale.setScalar(1.6);
+  liaInclina.add(embrulho);
+  modeloPronto = true; btnJogar.disabled = false; btnJogar.textContent = 'Jogar';
+}, undefined, () => { btnJogar.textContent = 'Não consegui carregar a Lia'; });
+
+// ---------- Estado e controles ----------
+let estado = 'inicio';
+const lia = { x: 0, y: 0.6, vx: 0, vy: 0 };
+const alvo = { x: 0, y: 0.6 };
+const teclas = {};
+let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, faseAsa = 0, proximoSpawn = 0;
+
+function reiniciar(){
+  limparMundo();
+  lia.x = 0; lia.y = 0.6; lia.vx = 0; lia.vy = 0; alvo.x = 0; alvo.y = 0.6;
+  pontos = 0; velocidade = VEL_INICIAL; placar.textContent = '0';
+  for (let i = 0; i < 5; i++) criarObstaculo(-22 - i * ESPACO);
+}
+
+function comecar(){
+  if (!modeloPronto) return;
+  reiniciar(); estado = 'jogando';
+  telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false;
+  const r = palco.getBoundingClientRect();
+  if (r.top < 60 || r.bottom > window.innerHeight) palco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Dedo ou mouse: o ponto na tela vira o alvo da Lia
+function apontar(e){
+  if (estado !== 'jogando') return;
+  const r = palco.getBoundingClientRect();
+  const nx = (e.clientX - r.left) / r.width * 2 - 1;
+  const ny = 1 - (e.clientY - r.top) / r.height * 2;
+  alvo.x = Math.max(-LIM_X, Math.min(LIM_X, nx * LIM_X * 1.15));
+  alvo.y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, LIM_Y_MIN + (ny + 1) / 2 * (LIM_Y_MAX - LIM_Y_MIN) * 1.1));
+}
+palco.addEventListener('pointermove', apontar);
+palco.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; apontar(e); });
+
+const mapa = { ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'c', KeyW: 'c', ArrowDown: 'b', KeyS: 'b' };
+document.addEventListener('keydown', (e) => {
+  if (mapa[e.code]) { teclas[mapa[e.code]] = true; e.preventDefault(); }
+  if ((e.code === 'Space' || e.code === 'Enter') && estado !== 'jogando' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); comecar(); }
+});
+document.addEventListener('keyup', (e) => { if (mapa[e.code]) teclas[mapa[e.code]] = false; });
+btnJogar.addEventListener('click', comecar);
+document.getElementById('btn-denovo').addEventListener('click', comecar);
+
+const falas = ['Ops! Esse galho apareceu do nada!', 'Calma, equipe! Bora de novo!', 'Até a arara mais esperta escorrega de vez em quando.', 'Respira, bate as asas e tenta outra vez!'];
+function fimDeJogo(){
+  estado = 'fim'; placar.hidden = true;
+  const novo = pontos > recorde; if (novo) { recorde = pontos; salvarRecorde(); }
+  const foto = document.getElementById('fim-foto');
+  foto.src = novo ? 'img/expr-comemorando.jpg' : 'img/expr-atrapalhada.jpg';
+  foto.alt = novo ? 'A Lia comemorando' : 'A Lia atrapalhada';
+  document.getElementById('fim-titulo').textContent = novo ? 'Novo recorde!' : 'Opa!';
+  document.getElementById('fim-fala').textContent = novo ? 'Uhuu! Voou mais longe que nunca!' : falas[Math.floor(Math.random() * falas.length)];
+  document.getElementById('fim-pontos').textContent = pontos;
+  document.getElementById('fim-recorde').textContent = recorde;
+  setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, 500);
+}
+function ganhar(q){ pontos += q; placar.textContent = pontos; }
+
+// ---------- Atualizar ----------
+function atualizar(dt){
+  tempo += dt;
+  const vel = estado === 'jogando' ? velocidade : 6;
+  const andar = vel * dt;
+  decoracao.forEach(d => { d.obj.position.z += andar * d.fator; reciclar(d.obj, d.comp); });
+
+  if (estado === 'jogando') {
+    // teclado empurra o alvo
+    const passo = 5.5 * dt;
+    if (teclas.e) alvo.x -= passo; if (teclas.d) alvo.x += passo;
+    if (teclas.c) alvo.y += passo; if (teclas.b) alvo.y -= passo;
+    alvo.x = Math.max(-LIM_X, Math.min(LIM_X, alvo.x));
+    alvo.y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, alvo.y));
+    // a Lia vai até o alvo com um pouco de atraso, como um voo de verdade
+    const nx = lia.x + (alvo.x - lia.x) * Math.min(1, dt * 6);
+    const ny = lia.y + (alvo.y - lia.y) * Math.min(1, dt * 6);
+    lia.vx = (nx - lia.x) / dt; lia.vy = (ny - lia.y) / dt; lia.x = nx; lia.y = ny;
+
+    for (const o of obstaculos) {
+      const zAntes = o.g.position.z;
+      o.g.position.z += andar;
+      const z = o.g.position.z;
+      // cruzou a Lia neste quadro? confere a batida
+      if (zAntes < o.meia && z > -o.meia) {
+        let bateu = false;
+        if (o.tipo === 'coluna') bateu = Math.abs(lia.x - o.x) < o.meia + RAIO_LIA - 0.1;
+        else bateu = Math.abs(lia.y - o.y) < 0.25 + RAIO_LIA - 0.1 && lia.x + RAIO_LIA * 0.6 > o.x0 && lia.x - RAIO_LIA * 0.6 < o.x1;
+        if (bateu) { fimDeJogo(); break; }
+      }
+      if (!o.contado && z > 1) { o.contado = true; ganhar(1); }
+    }
+    for (const f of frutas) {
+      f.position.z += andar; f.rotation.y += dt * 3;
+      if (f.visible && Math.abs(f.position.z) < 0.8 && Math.hypot(f.position.x - lia.x, f.position.y - lia.y) < RAIO_LIA + 0.35) { f.visible = false; ganhar(2); }
+    }
+    const fundo = obstaculos.reduce((m, o) => Math.min(m, o.g.position.z), 0);
+    if (fundo > DIST_SPAWN + ESPACO) criarObstaculo(fundo - ESPACO);
+    obstaculos = obstaculos.filter(o => { if (o.g.position.z > 10) { cena.remove(o.g); return false; } return true; });
+    frutas = frutas.filter(f => { if (f.position.z > 10 || !f.visible) { cena.remove(f); return false; } return true; });
+    velocidade = Math.min(velocidade + 0.35 * dt, VEL_MAX);
+  } else if (estado === 'inicio') {
+    lia.x = Math.sin(tempo * 0.7) * 0.6; lia.y = 0.6 + Math.sin(tempo * 1.6) * 0.25; lia.vx = Math.cos(tempo * 0.7) * 0.4; lia.vy = 0;
+  } else {
+    lia.y = Math.max(NIVEL_RIO + 0.5, lia.y - dt * 3); lia.vx *= 0.9; lia.vy = -3;
+  }
+
+  // Posição e inclinação: inclina para o lado da curva e para cima ou baixo
+  liaRaiz.position.set(lia.x, lia.y, 0);
+  const rolagem = Math.max(-0.7, Math.min(0.7, -lia.vx * 0.12));
+  const arfagem = Math.max(-0.4, Math.min(0.4, lia.vy * 0.06));
+  liaInclina.rotation.z += (rolagem - liaInclina.rotation.z) * Math.min(1, dt * 8);
+  liaInclina.rotation.x += (arfagem - liaInclina.rotation.x) * Math.min(1, dt * 8);
+
+  animarLia(dt);
+
+  // câmera segue a Lia de leve, por trás
+  camera.position.x += (lia.x * 0.55 - camera.position.x) * Math.min(1, dt * 3);
+  camera.position.y += (lia.y * 0.4 + 1.7 - camera.position.y) * Math.min(1, dt * 3);
+  camera.lookAt(lia.x * 0.35, lia.y * 0.35 + 0.4, -12);
+}
+
+function animarLia(dt){
+  if (!temRig) return;
+  let abre, amplitude, velFase, pernas;
+  if (estado === 'fim') { abre = 0.2; amplitude = 0.05; velFase = 2; pernas = 0.3; }
+  else {
+    // subindo bate mais forte; descendo, plana
+    const esforco = Math.max(0, Math.min(1, 0.45 + lia.vy * 0.25));
+    abre = 1.15; amplitude = 0.3 + esforco * 0.4; velFase = 8 + esforco * 8; pernas = 1.4;
+  }
+  faseAsa += velFase * dt;
+  const a = abre + Math.sin(faseAsa) * amplitude;
+  const atraso = Math.sin(faseAsa - 0.9) * amplitude * 0.45;
+  pose('asaE', -a, 0); pose('asaD', a, 0);
+  pose('antE', -atraso, 0); pose('antD', atraso, 0);
+  pose('pontaE', -atraso * 0.6, 0); pose('pontaD', atraso * 0.6, 0);
+  pose('coxaE', 0, pernas * 0.9); pose('coxaD', 0, pernas * 0.9);
+  pose('joelhoE', 0, pernas * 0.7); pose('joelhoD', 0, pernas * 0.7);
+  pose('pescoco', 0, -0.35 + Math.sin(tempo * 2.1) * 0.06);  // cabeça olhando para frente
+  pose('peito', 0, Math.sin(faseAsa) * amplitude * 0.08);
+}
+
+// ---------- Tamanho ----------
+function ajustarTamanho(){
+  const w = palco.clientWidth, h = palco.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = camera.aspect < 1 ? 72 : 58;
+  camera.position.z = camera.aspect < 1 ? 6.4 : 5;
+  camera.updateProjectionMatrix();
+}
+camera.position.set(0, 2.1, 6);
+new ResizeObserver(ajustarTamanho).observe(palco);
+ajustarTamanho();
+
+let ultimo = performance.now();
+function loop(agora){
+  let dt = (agora - ultimo) / 1000; ultimo = agora;
+  if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.001;
+  atualizar(dt);
+  renderer.render(cena, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
