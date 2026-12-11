@@ -55,13 +55,28 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
 .botao[disabled]{opacity:.55; cursor:wait}
 .carregando{font-size:.95rem; color:var(--muted)}
 
-.dicas{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:1.4rem 1.5rem}
-.dicas h2{font-size:1.5rem; margin-bottom:.6rem}
-.dicas ul{margin:0; padding-left:1.2rem}
-.dicas li{margin-bottom:.4rem}
-.dicas kbd{font-family:var(--body); font-size:.85rem; padding:.05rem .45rem; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; background:var(--bg)}
-.outro{margin-top:1.3rem; padding-top:1.1rem; border-top:1px solid var(--line); font-size:.95rem; color:var(--muted)}
-.outro a{color:var(--floresta); font-weight:500}
+/* Informações ao lado do jogo: missão da fase, o que tem no caminho e a missão real */
+.info{display:flex; flex-direction:column; gap:1rem}
+.info-bloco{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:1.2rem 1.35rem}
+.info-rotulo{font-size:.74rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--terracota); margin-bottom:.3rem}
+.info-bloco h2{font-size:1.4rem; margin-bottom:.45rem}
+.info-bloco p{margin:0; color:var(--muted); font-size:.98rem}
+.ficha-fase{display:grid; grid-template-columns:repeat(3, 1fr); gap:.5rem; margin:.9rem 0 0}
+.ficha-fase div{padding:.55rem .6rem; border-radius:12px; background:var(--mata)}
+.ficha-fase dt{font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.ficha-fase dd{margin:.1rem 0 0; font-weight:500; color:var(--floresta); font-size:.92rem; line-height:1.2}
+.caminho{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem}
+.caminho li{display:grid; grid-template-columns:14px 1fr; gap:.6rem; align-items:start; font-size:.95rem; color:var(--muted)}
+.caminho b{color:var(--fg); font-weight:500}
+.marca{width:12px; height:12px; margin-top:.4rem; border-radius:4px; background:var(--c)}
+.nota{margin-top:.8rem !important; padding-top:.7rem; border-top:1px solid var(--line); font-size:.9rem !important}
+.info-real{background:var(--floresta); border-color:var(--floresta)}
+.info-real .info-rotulo{color:var(--amarelo)}
+.info-real p{color:rgba(255,255,255,.88)}
+.info-real blockquote{margin:.9rem 0 0; padding-left:.85rem; border-left:3px solid var(--amarelo); font-family:var(--display); color:#FFFFFF; font-size:1.02rem; line-height:1.4}
+.info-real cite{display:block; margin-top:.3rem; font-family:var(--body); font-style:normal; font-size:.8rem; color:var(--amarelo)}
+.info-link{display:inline-block; margin-top:1rem; color:#FFFFFF; font-weight:500; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.4)}
+.info-link:hover{border-bottom-color:var(--amarelo)}
 
 /* Jogo pensado para celular em pé (9:16) */
 #palco{aspect-ratio:9/16; width:auto; height:min(calc(100svh - 96px), 820px); max-width:100%; max-height:none; margin-inline:auto}
@@ -136,7 +151,7 @@ html.tela-cheia .btn-sair{display:flex}
 
 <main class="wrap">
   <header class="topo">
-    <div class="eyebrow">Jogos</div>
+    <div class="eyebrow">Jogo da Lia · Fase 1</div>
     <h1>Voo da Lia: rumo ao hangar</h1>
     <p>O avião da Aliança vai decolar! A Lia voa pela estrada de terra no meio da floresta, passando pelas aldeias, e precisa chegar ao hangar antes de o tempo acabar.</p>
   </header>
@@ -195,17 +210,35 @@ html.tela-cheia .btn-sair{display:flex}
       </div>
     </div>
 
-    <aside class="dicas">
-      <h2>Como jogar</h2>
-      <ul>
-        <li>Arraste o dedo ou mova o mouse: a Lia vai para onde você apontar.</li>
-        <li>No teclado: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
-        <li>Chegue ao hangar antes de o relógio zerar: o avião da Aliança não espera!</li>
-        <li>A barra de baixo mostra quanto falta para o hangar.</li>
-        <li>Desvie dos cupinzeiros e das pedras (ou voe por cima), passe por baixo ou por cima das pontes e contorne as palmeiras plantadas no meio da estrada. Bater não para o jogo, mas a Lia perde velocidade.</li>
-        <li>Moeda dourada e obstáculo vencido: <b>1 ponto</b>. Cada segundo que sobrar no relógio: <b>2 pontos</b>.</li>
-      </ul>
-      <p class="outro">Outras versões: <a href="jogo3d.html">Voo da Lia 3D de lado</a></p>
+    <aside class="info">
+      <section class="info-bloco">
+        <div class="info-rotulo">A missão desta fase</div>
+        <h2>Pegar o voo da Aliança</h2>
+        <p>Hoje tem voo para as aldeias do Tumucumaque! O avião da Aliança de Esperança está no hangar, carregado de remédios, cadernos e Bíblias. A Lia não pode perder essa viagem: ela precisa atravessar a floresta e chegar antes da decolagem.</p>
+        <dl class="ficha-fase">
+          <div><dt>Destino</dt><dd>Hangar</dd></div>
+          <div><dt>Tempo</dt><dd>90 segundos</dd></div>
+          <div><dt>Distância</dt><dd>1.400 metros</dd></div>
+        </dl>
+      </section>
+
+      <section class="info-bloco">
+        <div class="info-rotulo">No caminho</div>
+        <ul class="caminho">
+          <li><span class="marca" style="--c:#A8693C"></span><span><b>Cupinzeiros e pedras</b> no meio da estrada de terra: desvie pelo lado ou voe por cima.</span></li>
+          <li><span class="marca" style="--c:#8A5A34"></span><span><b>Pontes de madeira</b> atravessadas: passe por baixo ou por cima.</span></li>
+          <li><span class="marca" style="--c:#3E8C4E"></span><span><b>Palmeiras</b> plantadas no meio do caminho: contorne o tronco.</span></li>
+          <li><span class="marca" style="--c:#F3B23E"></span><span><b>Moedas douradas</b> e cada segundo que sobrar no relógio viram pontos.</span></li>
+        </ul>
+        <p class="nota">Bater não acaba o jogo: a Lia só perde um pouco de velocidade. O painel embaixo mostra se ela está no horário.</p>
+      </section>
+
+      <section class="info-bloco info-real">
+        <div class="info-rotulo">A missão de verdade</div>
+        <p>Na Amazônia, muitas aldeias ficam longe de qualquer estrada. De barco, a viagem leva dias; de avião, poucas horas. É por isso que a Aliança de Esperança voa: para levar saúde, educação e esperança a quem mora longe.</p>
+        <blockquote>“Não amemos de palavra nem de boca, mas em ação e em verdade.” <cite>1 João 3:18</cite></blockquote>
+        <a class="info-link" href="index.html">Conheça o Projeto Lia →</a>
+      </section>
     </aside>
   </div>
 </main>
