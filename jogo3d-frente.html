@@ -294,31 +294,33 @@ const OSSOS = {
   penaD1: 'Bone_039', penaD2: 'Bone_042', penaD3: 'Bone_045', penaD4: 'Bone_048', penaD5: 'Bone_050',
   cauda1: 'Bone_006', cauda2: 'Bone_005',
   coxaE: 'Bone_009', joelhoE: 'Bone_008', coxaD: 'Bone_012', joelhoD: 'Bone_011',
-  pescoco: 'Bone_022', peito: 'Bone_001'
+  pescoco: 'Bone_022', cabeca: 'Bone_021', peito: 'Bone_001'
 };
 const ossos = {};
 let temRig = false;
 function prepararOssos(modelo){
   modelo.updateMatrixWorld(true);   // ainda sem giro: "mundo" aqui = espaço do próprio modelo
-  const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0);
+  const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
   for (const chave in OSSOS) {
     const osso = modelo.getObjectByName(OSSOS[chave]); if (!osso) continue;
     const qw = new THREE.Quaternion(); osso.getWorldQuaternion(qw); const inv = qw.clone().invert();
-    ossos[chave] = { osso, repouso: osso.quaternion.clone(), eixoZ: Z.clone().applyQuaternion(inv), eixoX: X.clone().applyQuaternion(inv) };
+    ossos[chave] = { osso, repouso: osso.quaternion.clone(), eixoZ: Z.clone().applyQuaternion(inv), eixoX: X.clone().applyQuaternion(inv), eixoY: Y.clone().applyQuaternion(inv) };
   }
   temRig = !!(ossos.asaE && ossos.asaD);
 }
 const qTmp = new THREE.Quaternion();
 // Gira um osso a partir da pose de repouso: "z" sobe e desce a asa, "x" gira para frente e para trás
-function pose(chave, z, x){
+function pose(chave, z, x, y){
   const o = ossos[chave]; if (!o) return;
   o.osso.quaternion.copy(o.repouso);
+  if (y) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoY, y));   // "y" vira para os lados
   if (z) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoZ, z));
   if (x) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoX, x));
 }
 // Batida de asas: o ombro sobe e desce, antebraço, mão e penas vêm atrasados (dá a sensação de pena flexível)
 let faseAsa = 0;
-function animarAsas(dt, esforco, modo, cabeca){
+function animarAsas(dt, esforco, modo, cabeca, virar){
+  virar = virar || 0;
   if (!temRig) return;
   let base, amp, vel;
   if (modo === 'fim') { base = -0.5; amp = 0.04; vel = 2; }          // asas caídas
@@ -338,8 +340,10 @@ function animarAsas(dt, esforco, modo, cabeca){
   pose('joelhoE', 0, pernas * 0.65); pose('joelhoD', 0, pernas * 0.65);
   pose('cauda1', 0, Math.sin(faseAsa * 0.5) * 0.08 - esforco * 0.1);
   pose('cauda2', 0, Math.sin(faseAsa * 0.5 - 0.6) * 0.06);
-  pose('pescoco', 0, cabeca);
-  pose('peito', 0, Math.sin(faseAsa) * amp * 0.05);
+  // a cabeça vira para o lado da curva: o pescoço gira um pouco e a cabeça completa o giro (mostra o rosto de perfil, com o bico)
+  pose('pescoco', 0, cabeca, virar * 0.95);
+  pose('cabeca', 0, 0, virar * 0.35);
+  pose('peito', 0, Math.sin(faseAsa) * amp * 0.05, virar * 0.3);
 }
 
 new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
@@ -476,9 +480,15 @@ function atualizar(dt){
   camera.lookAt(lia.x * 0.35, lia.y * 0.35 + 0.4, -12);
 }
 
+let virarSuave = 0;
 function animarLia(dt){
+  // indo para a direita (vx > 0) ela olha para a direita; o modelo está de costas para a câmera, por isso o sinal é negativo
+  const alvoVirar = estado === 'jogando' ? Math.max(-1.3, Math.min(1.3, -lia.vx * 0.8)) : Math.sin(tempo * 0.9) * 0.9;
+  virarSuave += (alvoVirar - virarSuave) * Math.min(1, dt * 6);
   const esforco = Math.max(0, Math.min(1, 0.4 + lia.vy * 0.25));   // subindo bate mais forte; descendo, plana
-  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, estado, -0.2 + Math.sin(tempo * 2.1) * 0.05);
+  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, estado, -0.2 + Math.sin(tempo * 2.1) * 0.05, virarSuave);
+  // o corpo também vira um pouco para o lado da curva
+  liaInclina.rotation.y += (virarSuave * 0.45 - liaInclina.rotation.y) * Math.min(1, dt * 6);
 }
 
 // ---------- Tamanho ----------
