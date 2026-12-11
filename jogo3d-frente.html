@@ -230,7 +230,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const VEL_INICIAL = 17;       // velocidade com que a floresta vem
 const VEL_MAX = 30;
 const DIST_SPAWN = -70;       // onde os obstáculos nascem
-const ESPACO = 15;            // distância entre obstáculos
+const ESPACO = 19;            // distância entre obstáculos (mais espaço para desviar)
 let LIM_X = 2.3; const LIM_Y_MIN = -1.3; let LIM_Y_MAX = 3.8;  // até onde a Lia pode ir (ajustado ao tamanho da tela)
 const RAIO_LIA = 0.6;
 const LIA_LARGURA = 1.05;   // meia largura com as asas (a ponta da asa pode raspar)
@@ -238,7 +238,7 @@ const LIA_ALTURA = 0.5;     // meia altura do corpo
 const LIA_FUNDO = 0.7;      // quanto o bico vai à frente do centro
 const NIVEL_CHAO = -2.6;
 const DIST_HANGAR = 1400;     // distância da largada até o avião
-const TEMPO_LIMITE = 62;      // segundos até o avião decolar
+const TEMPO_LIMITE = 90;      // segundos até o avião decolar (folga grande: jogo para crianças)
 const MEIA_ESTRADA = 2.9;     // meia largura da estrada de terra
 
 const palco = document.getElementById('palco');
@@ -1103,7 +1103,7 @@ function moverPenas(dt, andar){
 function bater(o){
   o.batido = true; somBatida();
   impacto = 0.35; soltarPenas(CELULAR ? 8 : 12);
-  velocidade = Math.max(7, velocidade * 0.5);
+  velocidade = Math.max(10, velocidade * 0.75);   // batida tira só um pouco de velocidade
   liaInclina.rotation.x -= 0.6;
   const lista = falas[o.tipo] || falas.pedra; avisar(lista[Math.floor(Math.random() * lista.length)]);
 }
