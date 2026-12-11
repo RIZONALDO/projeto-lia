@@ -148,7 +148,7 @@ html.tela-cheia .btn-sair{display:block}
         <li>No teclado: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
         <li>Chegue ao hangar antes de o relógio zerar: o avião da Aliança não espera!</li>
         <li>A barra de baixo mostra quanto falta para o hangar.</li>
-        <li>Desvie dos cupinzeiros (ou voe por cima deles), dos bandos de tucanos e dos ouriços de castanha que caem das árvores. Bater não para o jogo, mas a Lia perde velocidade.</li>
+        <li>Desvie dos cupinzeiros e das pedras (ou voe por cima), passe por baixo ou por cima das pontes e contorne as palmeiras plantadas no meio da estrada. Bater não para o jogo, mas a Lia perde velocidade.</li>
         <li>Moeda dourada e obstáculo vencido: <b>1 ponto</b>. Cada segundo que sobrar no relógio: <b>2 pontos</b>.</li>
       </ul>
       <p class="outro">Outras versões: <a href="jogo3d.html">Voo da Lia 3D de lado</a></p>
@@ -160,7 +160,7 @@ html.tela-cheia .btn-sair{display:block}
 /* =========================================================
    VOO DA LIA: PARA DENTRO DA FLORESTA
    A câmera fica atrás da Lia. Ela não sai do lugar em profundidade:
-   os cupinzeiros, tucanos, ouriços de castanha e moedas vêm do fundo (z negativo) na direção da câmera.
+   os cupinzeiros, pedras, pontes, palmeiras e moedas vêm do fundo (z negativo) na direção da câmera.
    Você move a Lia para os lados e para cima e para baixo.
    ========================================================= */
 import * as THREE from 'three';
@@ -324,7 +324,7 @@ const chao = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 1, 1), new THREE.S
     void main(){
       vec2 p = vec2(vMundo.x, vMundo.z - uRolagem);
       float ax = abs(vMundo.x);
-      // terra batida: manchas claras e escuras, sulcos das rodas e capim no meio
+      // terra batida: manchas claras e escuras e sulcos das rodas
       float n = ruido(p * vec2(1.2, 0.5)) * 0.6 + ruido(p * vec2(4.0, 1.6)) * 0.4;
       vec3 terra = mix(vec3(0.27, 0.12, 0.05), vec3(0.42, 0.22, 0.09), n);
       float sulco = smoothstep(0.38, 0.0, abs(ax - 1.15));
@@ -332,8 +332,6 @@ const chao = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 1, 1), new THREE.S
       float pedrinha = step(0.86, ruido(p * 7.0)) * 0.25;
       terra = mix(terra, vec3(0.55, 0.42, 0.30), pedrinha);
       vec3 grama = mix(vec3(0.07, 0.20, 0.04), vec3(0.13, 0.30, 0.06), ruido(p * 0.3));
-      float capimMeio = smoothstep(0.45, 0.05, ax) * smoothstep(0.45, 0.65, ruido(p * vec2(1.6, 0.5)));
-      terra = mix(terra, grama * 1.15, capimMeio * 0.7);
       // borda irregular da estrada, com capim invadindo
       float borda = ${MEIA_ESTRADA.toFixed(2)} + (ruido(vec2(p.y * 0.35, 3.0)) - 0.5) * 0.9 + (ruido(p * 2.5) - 0.5) * 0.35;
       vec3 cor = mix(terra, grama, smoothstep(borda - 0.2, borda + 0.35, ax));
@@ -627,15 +625,12 @@ const matEstrela = new THREE.SpriteMaterial({ map: texBrilho, transparent: true,
 let obstaculos = [];
 let frutas = [];
 
-// ---------- Obstáculos da Amazônia: cupinzeiro, bando de tucanos e ouriços de castanha caindo ----------
-const geoLisa = new THREE.SphereGeometry(1, 14, 10);
+// ---------- Obstáculos da estrada: cupinzeiro, pedras, pontes de madeira e palmeiras plantadas no meio ----------
 const geoCupim = bolha(1, 0.2);
-const geoOurico = bolha(0.4, 0.25, 10);
 const matCupim = toon(0xA8693C), matCupimEsc = toon(0x86502C);
-const matPreto = toon(0x1F1F24), matPapo = toon(0xFFE9A8), matBico = toon(0xF58A1F), matOlho = toon(0x4FB6E8), matRabo = toon(0xD7322B);
-const matOurico = toon(0x6E4426), matTampa = toon(0x9C6B3F);
-const matSombraChao = new THREE.MeshBasicMaterial({ color: 0x2A1A0E, transparent: true, opacity: 0.3, depthWrite: false });
-const geoSombraChao = new THREE.CircleGeometry(0.5, 16); geoSombraChao.rotateX(-Math.PI / 2);
+const matMadeira = toon(0x8A5A34), matMadeiraEsc = toon(0x6B4326), matCorda = toon(0xC9A66B);
+const geoPedraGrande = pedra();      // pedra cinza com musgo em cima (cor por vértice)
+const geoPalmeira = acaizeiro();      // a mesma palmeira da beira da estrada
 function peca(geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, pai){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); pai.add(m); return m; }
 // a Lia (um elipsoide com as asas abertas) encosta numa esfera?
 function tocaEsfera(px, py, pz, r){
@@ -654,66 +649,63 @@ function cupinzeiro(g, x){
   return { x, topo: NIVEL_CHAO + h + 0.3, raio: 0.9 };
 }
 
-// Tucano: corpo preto, papo amarelo-claro, bicão laranja e asas batendo; montado olhando para +x
-function tucano(){
-  const t = new THREE.Group();
-  peca(geoLisa, matPreto, 0, 0, 0, 0.5, 0.28, 0.28, t);
-  peca(geoLisa, matPreto, 0.42, 0.12, 0, 0.2, 0.2, 0.2, t);
-  peca(geoLisa, matPapo, 0.44, 0.0, 0, 0.16, 0.16, 0.19, t);
-  peca(geoLisa, matOlho, 0.5, 0.18, 0, 0.07, 0.07, 0.21, t);
-  const bico = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.62, 10), matBico); bico.rotation.z = -Math.PI / 2; bico.position.set(0.88, 0.1, 0); t.add(bico);
-  const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 8), matPreto); ponta.rotation.z = -Math.PI / 2; ponta.position.set(1.2, 0.1, 0); t.add(ponta);
-  peca(geoLisa, matRabo, -0.32, -0.1, 0, 0.12, 0.1, 0.12, t);
-  peca(new THREE.BoxGeometry(0.5, 0.05, 0.2), matPreto, -0.68, 0.02, 0, 1, 1, 1, t);
-  const asas = [-1, 1].map(l => { const piv = new THREE.Group(); piv.position.set(0, 0.1, l * 0.18); const a = peca(new THREE.BoxGeometry(0.45, 0.04, 0.7), matPreto, 0, 0, l * 0.35, 1, 1, 1, piv); t.add(piv); return { piv, l }; });
-  t.userData.asas = asas; t.userData.fase = Math.random() * 6.28;
-  t.scale.setScalar(1.15);
-  return t;
+// Pedra fixa no chão da estrada: passa por cima ou pelo lado
+function pedraFixa(g, x, r){
+  const m = new THREE.Mesh(geoPedraGrande, MAT_VERTICE); m.scale.setScalar(r / 0.95); m.rotation.y = Math.random() * 6.28;
+  m.position.set(x, NIVEL_CHAO + 0.1, 0); g.add(m);
+  return { x, r };
+}
+// Ponte de madeira atravessando a estrada, apoiada em esteios fora do caminho: passe por baixo ou por cima
+function ponte(g, y){
+  const larg = LIM_X * 2 + 6;
+  peca(new THREE.BoxGeometry(larg, 0.22, 1.9), matMadeira, 0, y, 0, 1, 1, 1, g);
+  for (let x = -larg / 2 + 0.3; x < larg / 2; x += 0.55) peca(new THREE.BoxGeometry(0.45, 0.06, 2.0), Math.random() < 0.5 ? matMadeira : matMadeiraEsc, x, y + 0.13, 0, 1, 1, 1, g);   // tábuas
+  [-0.9, 0.9].forEach(zz => {
+    peca(new THREE.BoxGeometry(larg, 0.08, 0.08), matCorda, 0, y + 0.85, zz, 1, 1, 1, g);                       // corrimão
+    for (let x = -larg / 2 + 0.4; x < larg / 2; x += 1.6) peca(new THREE.BoxGeometry(0.1, 0.75, 0.1), matMadeiraEsc, x, y + 0.48, zz, 1, 1, 1, g);
+  });
+  [-1, 1].forEach(l => [-0.8, 0.8].forEach(zz => {
+    const alt = y - NIVEL_CHAO; peca(new THREE.CylinderGeometry(0.16, 0.2, alt, 8), matMadeiraEsc, l * (LIM_X + 1.8), NIVEL_CHAO + alt / 2, zz, 1, 1, 1, g);   // esteios
+  }));
+  return { baixo: y - 0.15, alto: y + 0.95 };
+}
+// Palmeira plantada no meio da estrada: o tronco é o obstáculo; a copa fica lá no alto
+function palmeiraNoMeio(g, x){
+  const m = new THREE.Mesh(geoPalmeira, MAT_VERTICE); m.scale.setScalar(1.25); m.rotation.y = Math.random() * 6.28;
+  m.position.set(x, NIVEL_CHAO, 0); g.add(m);
+  peca(geoCupim, matCupimEsc, x, NIVEL_CHAO + 0.1, 0, 0.55, 0.25, 0.55, g);   // terra fofa no pé
+  return { x };
 }
 
 function criarObstaculo(z){
   const g = new THREE.Group();
   let o;
   const sorte = Math.random();
-  if (sorte < 0.36) {
+  if (sorte < 0.2) {
     // um cupinzeiro no meio, ou dois deixando o corredor livre no centro
     const dois = Math.random() < 0.4;
     const xs = dois ? [-LIM_X + 0.2, LIM_X - 0.2] : [(Math.random() * 2 - 1) * (LIM_X - 0.6)];
     const cs = xs.map(x => cupinzeiro(g, x));
     o = { tipo: 'cupinzeiro', meia: 0.9, colide: () => cs.some(c => Math.abs(lia.x - c.x) < c.raio + LIA_LARGURA * 0.6 && lia.y - LIA_ALTURA * 0.6 < c.topo) };
+  } else if (sorte < 0.45) {
+    // pedras grandes no chão: uma ou duas
+    const qtd = Math.random() < 0.5 ? 1 : 2;
+    const xs = qtd === 1 ? [(Math.random() * 2 - 1) * (LIM_X - 0.5)] : [-LIM_X * 0.6, LIM_X * 0.6].map(x => x + (Math.random() - 0.5) * 0.6);
+    const ps = xs.map(x => pedraFixa(g, x, 1.1 + Math.random() * 0.6));
+    o = { tipo: 'pedra', meia: 1.4, colide: () => ps.some(p => {   // meia-bola achatada no chão
+      const dx = (lia.x - p.x) / (p.r + LIA_LARGURA * 0.6), dy = (lia.y - NIVEL_CHAO) / (p.r * 0.65 + LIA_ALTURA), dz = g.position.z / (p.r * 0.9 + LIA_FUNDO * 0.6);
+      return dx * dx + dy * dy + dz * dz < 1; }) };
   } else if (sorte < 0.7) {
-    // bando de tucanos atravessando a estrada de um lado para o outro
-    const dir = Math.random() < 0.5 ? 1 : -1;
-    const cx = (Math.random() * 2 - 1) * (LIM_X - 0.8), cy = LIM_Y_MIN + 0.6 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 1.2);
-    const bando = [0, 1, 2].map(i => { const t = tucano(); if (dir < 0) t.rotation.y = Math.PI; t.userData.dx = -dir * i * 1.1; t.userData.dy = i * 0.35 * (Math.random() < 0.5 ? 1 : -1); t.position.z = -i * 0.9; g.add(t); return t; });
-    o = { tipo: 'tucanos', meia: 2.5,
-      animar: (dt) => bando.forEach(t => {
-        const zw = g.position.z + t.position.z;
-        t.position.x = cx + t.userData.dx - dir * zw * 0.32;        // atravessa: cruza o meio quando chega perto da Lia
-        t.position.y = cy + t.userData.dy + Math.sin(tempo * 3 + t.userData.fase) * 0.12;
-        t.userData.asas.forEach(a => a.piv.rotation.x = a.l * Math.sin(tempo * 14 + t.userData.fase) * 0.7);
-      }),
-      colide: () => bando.some(t => tocaEsfera(t.position.x, t.position.y, g.position.z + t.position.z, 0.45)) };
-    o.animar(0);
+    // ponte de madeira atravessada, numa altura que deixa passar por baixo ou por cima
+    const y = LIM_Y_MIN + 1.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 3.0);
+    const p = ponte(g, y);
+    o = { tipo: 'ponte', meia: 1.0, colide: () => lia.y + LIA_ALTURA * 0.7 > p.baixo && lia.y - LIA_ALTURA * 0.7 < p.alto };
   } else {
-    // ouriços de castanha-do-pará caindo das castanheiras; a sombra no chão avisa onde vão passar
-    const vagas = [-1, -0.5, 0, 0.5, 1].sort(() => Math.random() - 0.5).slice(0, 3);
-    const ouricos = vagas.map((v, i) => {
-      const m = new THREE.Group(); peca(geoOurico, matOurico, 0, 0, 0, 1, 1, 1, m); peca(new THREE.CylinderGeometry(0.12, 0.14, 0.08, 8), matTampa, 0, 0.36, 0, 1, 1, 1, m);
-      m.userData.x = v * (LIM_X - 0.3); m.userData.y = LIM_Y_MIN + 0.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 0.8); m.userData.giro = (Math.random() - 0.5) * 6;
-      m.position.set(m.userData.x, 0, (i - 1) * 1.2); g.add(m);
-      const sb = new THREE.Mesh(geoSombraChao, matSombraChao); sb.position.set(m.userData.x, NIVEL_CHAO + 0.05, m.position.z); g.add(sb);
-      return m;
-    });
-    o = { tipo: 'ouricos', meia: 1.8,
-      animar: (dt) => ouricos.forEach(m => {
-        const zw = g.position.z + m.position.z;
-        m.position.y = zw < 0 ? m.userData.y - zw * 0.3 : m.userData.y - zw * 0.9;   // vem caindo e passa da altura escolhida bem na frente da Lia
-        m.position.y = Math.max(NIVEL_CHAO + 0.4, m.position.y);
-        m.rotation.x += m.userData.giro * dt; m.rotation.z += m.userData.giro * 0.6 * dt;
-      }),
-      colide: () => ouricos.some(m => tocaEsfera(m.position.x, m.position.y, g.position.z + m.position.z, 0.4)) };
-    o.animar(0);
+    // palmeira (às vezes duas) plantada no meio da estrada
+    const duas = Math.random() < 0.35;
+    const xs = duas ? [-LIM_X * 0.55, LIM_X * 0.55] : [(Math.random() * 2 - 1) * (LIM_X - 0.4)];
+    const ps = xs.map(x => palmeiraNoMeio(g, x));
+    o = { tipo: 'palmeira', meia: 0.4, colide: () => ps.some(p => Math.abs(lia.x - p.x) < 0.22 + LIA_LARGURA * 0.6) };
   }
   g.position.z = z; cena.add(g);
   o.g = g; o.contado = false; obstaculos.push(o);
@@ -885,8 +877,9 @@ document.getElementById('btn-denovo').addEventListener('click', comecar);
 
 const falas = {
   cupinzeiro: ['Opa! Pouso de arara... no cupinzeiro!', 'Esse cupinzeiro apareceu do nada!', 'Desculpa, cupins! Foi sem querer!'],
-  tucanos: ['Desculpa, seu tucano! Tô com pressa!', 'Eita! Bico de tucano é grande, hein?', 'Licença, amigos tucanos!'],
-  ouricos: ['Ai! Ouriço de castanha é duro!', 'Tem castanha caindo, cuidado!', 'Respira, bate as asas e segue!']
+  pedra: ['Ai! Pedra é dura, hein?', 'Opa! Pouso de arara... na pedra!', 'Respira, bate as asas e segue!'],
+  ponte: ['Eita! Bati na ponte!', 'Por baixo ou por cima, Lia, decide!', 'Desculpa, ponte!'],
+  palmeira: ['Quem plantou essa palmeira no meio da estrada?', 'Opa! Abraço de palmeira!', 'Calma, equipe! Bora de novo!']
 };
 let impacto = 0, empurrao = 0, lado = 0;
 const penas = [];
@@ -974,7 +967,7 @@ function bater(o){
   impacto = 0.35; soltarPenas(CELULAR ? 8 : 12);
   velocidade = Math.max(7, velocidade * 0.5);
   liaInclina.rotation.x -= 0.6;
-  const lista = falas[o.tipo] || falas.ouricos; avisar(lista[Math.floor(Math.random() * lista.length)]);
+  const lista = falas[o.tipo] || falas.pedra; avisar(lista[Math.floor(Math.random() * lista.length)]);
 }
 function avisar(texto){ aviso.textContent = texto; aviso.hidden = false; avisoAte = tempo + 1.6; }
 // Fim: chegou a tempo (ganhou) ou o relógio zerou (o avião decolou sem ela)
