@@ -149,6 +149,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ---------- Ajustes do jogo ----------
 const VEL_INICIAL = 13;       // velocidade com que a floresta vem
@@ -495,7 +496,18 @@ const geoMoeda = (() => {
   const centro = new THREE.CylinderGeometry(0.17, 0.17, 0.1, 6); centro.rotateX(Math.PI / 2);
   return BufferGeometryUtils.mergeGeometries([disco, borda, centro].map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
 })();
-const matMoeda = comContorno(new THREE.MeshToonMaterial({ color: 0xF6C343, gradientMap: RAMPA, emissive: 0xC98A10, emissiveIntensity: 0.55 }), 0.45, 0xFFF6D0);
+// Moeda de ouro: metal polido que reflete um ambiente de luz (brilha ao girar), com um leve brilho próprio
+const ambienteBrilho = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const matMoeda = new THREE.MeshStandardMaterial({ color: 0xFFD24A, metalness: 1, roughness: 0.12, envMap: ambienteBrilho, envMapIntensity: 2.2, emissive: 0xC88400, emissiveIntensity: 0.6 });
+// estrelinha de brilho que pisca em cada moeda
+const texBrilho = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32); grad.addColorStop(0, 'rgba(255,255,240,1)'); grad.addColorStop(0.25, 'rgba(255,230,150,0.6)'); grad.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(32, 2); g.lineTo(35, 29); g.lineTo(62, 32); g.lineTo(35, 35); g.lineTo(32, 62); g.lineTo(29, 35); g.lineTo(2, 32); g.lineTo(29, 29); g.closePath(); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const matEstrela = new THREE.SpriteMaterial({ map: texBrilho, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 
 let obstaculos = [];
 let frutas = [];
@@ -574,6 +586,8 @@ function criarMoedas(zCentro){
     else if (padrao === 'diagonal') { x = x0 + (t - 0.5) * 2.4; y = y0 + (t - 0.5) * 1.2; }
     x = Math.max(-LIM_X, Math.min(LIM_X, x)); y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, y));
     const m = new THREE.Mesh(geoMoeda, matMoeda);
+    const estrela = new THREE.Sprite(matEstrela); estrela.position.set(0.18, 0.2, 0.12); estrela.scale.setScalar(0.5); m.add(estrela);
+    m.userData.estrela = estrela; m.userData.fase = Math.random() * 6.28;
     m.position.set(x, y, zCentro + (i - (qtd - 1) / 2) * passo);
     m.rotation.y = i * 0.5;
     m.userData.pega = -1;
@@ -770,7 +784,8 @@ function atualizar(dt){
       if (!o.contado && z > 1) { o.contado = true; ganhar(1); }
     }
     for (const f of frutas) {
-      f.position.z += andar; f.rotation.y += dt * 4;
+      f.position.z += andar; f.rotation.y += dt * 5;
+      if (f.userData.estrela) { const pisca = Math.max(0, Math.sin(tempo * 4 + f.userData.fase)); f.userData.estrela.scale.setScalar(0.2 + pisca * pisca * 0.8); }
       if (f.userData.pega >= 0) {          // moeda pega: sobe girando rápido e some
         f.userData.pega += dt;
         f.position.y += dt * 3; f.rotation.y += dt * 18; f.scale.setScalar(Math.max(0.01, 1 - f.userData.pega * 3));
