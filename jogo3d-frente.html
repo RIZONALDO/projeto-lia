@@ -76,8 +76,17 @@ h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin
   #palco{border-radius:14px; height:calc(100svh - 74px); aspect-ratio:auto}
 }
 
-.btn-som{position:absolute; top:10px; right:10px; z-index:5; width:44px; height:44px; border:0; border-radius:50%; background:rgba(0,0,0,.35); color:#FFFFFF; font-size:1.2rem; line-height:1; cursor:pointer}
-html.tela-cheia .btn-som{top:62px}
+/* Botões redondos sobre o jogo: vidro fosco, ícone em traço */
+.btn-som, .btn-sair{width:42px; height:42px; padding:0; border:1px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(20,28,24,.42); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); color:#FFFFFF; cursor:pointer; align-items:center; justify-content:center; box-shadow:0 4px 14px -6px rgba(0,0,0,.45); transition:background .2s, transform .15s}
+.btn-som:hover, .btn-sair:hover{background:rgba(20,28,24,.6)}
+.btn-som:active, .btn-sair:active{transform:scale(.92)}
+.btn-som{position:absolute; top:10px; right:10px; z-index:5; display:flex}
+.ico{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.btn-som .ico-mudo{display:none}
+.btn-som[aria-pressed="true"] .ico-som{display:none}
+.btn-som[aria-pressed="true"] .ico-mudo{display:block}
+.btn-som[aria-pressed="true"]{background:rgba(120,30,25,.55)}
+html.tela-cheia .btn-som{top:60px}
 /* Relógio, aviso de batida e trilha até o hangar */
 .relogio{position:absolute; top:14px; left:14px; padding:.25rem .7rem; border-radius:99px; background:rgba(27,39,33,.55); color:#FFFFFF; font:500 1.15rem/1.2 var(--body); font-variant-numeric:tabular-nums; pointer-events:none}
 .relogio.pouco{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
@@ -89,10 +98,10 @@ html.tela-cheia .btn-som{top:62px}
 .trilha-fim{position:absolute; right:-4px; bottom:16px; padding:.1rem .5rem; border-radius:8px; background:var(--terracota); color:#FFFFFF; font-size:.8rem}
 
 /* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
-.btn-sair{position:absolute; top:10px; right:10px; z-index:5; width:44px; height:44px; border:0; border-radius:50%; background:rgba(0,0,0,.35); color:#FFFFFF; font-size:1.4rem; line-height:1; cursor:pointer; display:none}
+.btn-sair{position:absolute; top:10px; right:10px; z-index:6; display:none}
 html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
 html.tela-cheia #palco{position:fixed; inset:0; z-index:1000; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; aspect-ratio:auto; margin:0; border-radius:0; box-shadow:none; touch-action:none}
-html.tela-cheia .btn-sair{display:block}
+html.tela-cheia .btn-sair{display:flex}
 </style>
 <script type="importmap">
 { "imports": {
@@ -119,8 +128,8 @@ html.tela-cheia .btn-sair{display:block}
 
   <div class="jogo-area">
     <div class="palco" id="palco">
-      <button class="btn-sair" id="btn-sair" type="button" aria-label="Sair da tela cheia">✕</button>
-      <button class="btn-som" id="btn-som" type="button" aria-label="Desligar o som" aria-pressed="false">🔊</button>
+      <button class="btn-sair" id="btn-sair" type="button" aria-label="Sair da tela cheia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <button class="btn-som" id="btn-som" type="button" aria-label="Desligar o som" aria-pressed="false"><svg class="ico ico-som" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke="none"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg><svg class="ico ico-mudo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
       <div class="placar" id="placar" hidden>0</div>
       <div class="relogio" id="relogio" hidden>1:00</div>
       <div class="aviso" id="aviso" hidden></div>
@@ -837,7 +846,7 @@ try { audio.mudo = localStorage.getItem('lia-som') === 'mudo'; } catch (e) {}
 const baixar = (url) => fetch(url).then(r => r.arrayBuffer()).catch(() => null);
 const brutoMoeda = baixar('sons/moeda.m4a'), brutoMusica = baixar('sons/musica-floresta.m4a');
 const btnSom = document.getElementById('btn-som');
-function mostrarSom(){ btnSom.textContent = audio.mudo ? '🔇' : '🔊'; btnSom.setAttribute('aria-pressed', audio.mudo); btnSom.setAttribute('aria-label', audio.mudo ? 'Ligar o som' : 'Desligar o som'); }
+function mostrarSom(){ btnSom.setAttribute('aria-pressed', audio.mudo); btnSom.setAttribute('aria-label', audio.mudo ? 'Ligar o som' : 'Desligar o som'); }
 mostrarSom();
 function decodificar(bruto){ return bruto.then(b => b && new Promise((ok, erro) => audio.ctx.decodeAudioData(b.slice(0), ok, erro))).catch(() => null); }
 function ligarSom(){
@@ -886,7 +895,7 @@ btnSom.addEventListener('click', (e) => {
   audio.mudo = !audio.mudo; mostrarSom();
   try { localStorage.setItem('lia-som', audio.mudo ? 'mudo' : 'ligado'); } catch (er) {}
   ligarSom();
-  if (audio.geral) audio.geral.gain.value = audio.mudo ? 0 : 1;
+  if (audio.geral) { const g = audio.geral.gain, t = audio.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(audio.mudo ? 0 : 1, t + 0.25); }   // some e volta suave
 });
 // aba escondida: pausa o som; voltou: continua
 document.addEventListener('visibilitychange', () => {
