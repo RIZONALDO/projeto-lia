@@ -701,7 +701,7 @@ let pontos = 0, velocidade = VEL_INICIAL, tempo = 0, proximoSpawn = 0;
 
 function reiniciar(){
   limparMundo();
-  lia.x = 0; lia.y = 0.6; lia.z = 0; lia.vx = 0; lia.vy = 0; alvo.x = 0; alvo.y = 0.6; impacto = 0; empurrao = 0;
+  lia.x = 0; lia.y = 0.6; lia.z = 0; lia.vx = 0; lia.vy = 0; alvo.x = 0; alvo.y = 0.6; impacto = 0; empurrao = 0; penas.splice(0).forEach(pn => { cena.remove(pn); pn.material.dispose(); });
   pontos = 0; velocidade = VEL_INICIAL; placar.textContent = '0';
   for (let i = 0; i < 5; i++) criarObstaculo(-22 - i * ESPACO);
 }
@@ -738,15 +738,84 @@ document.getElementById('btn-denovo').addEventListener('click', comecar);
 const falas = ['Ops! Esse galho apareceu do nada!', 'Calma, equipe! Bora de novo!', 'Até a arara mais esperta escorrega de vez em quando.', 'Respira, bate as asas e tenta outra vez!'];
 let impacto = 0, empurrao = 0, lado = 0;
 const penas = [];
-const geoPena = new THREE.PlaneGeometry(0.12, 0.32);
-const coresPena = [0xD8322B, 0x2A65B0, 0xF3B23E, 0x3E9A4E];
+// Penas desenhadas num canvas: haste no meio, barbas dos dois lados, ponta arredondada e cores da arara
+function texturaPena(cores){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 256, 0, 0);
+  cores.forEach((cor, i) => grad.addColorStop(i / (cores.length - 1), cor));
+  g.beginPath(); g.moveTo(32, 250);
+  g.bezierCurveTo(10, 200, 4, 90, 26, 12); g.quadraticCurveTo(32, 2, 38, 12);
+  g.bezierCurveTo(60, 90, 54, 200, 32, 250); g.closePath();
+  g.fillStyle = grad; g.fill();
+  g.save(); g.clip();
+  for (let y = 20; y < 240; y += 3) {
+    g.strokeStyle = 'rgba(0,0,0,' + (0.10 + Math.random() * 0.08) + ')'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(32, y); g.lineTo(2, y - 14); g.stroke();
+    g.beginPath(); g.moveTo(32, y); g.lineTo(62, y - 14); g.stroke();
+    if (Math.random() < 0.08) { g.clearRect(Math.random() < 0.5 ? 4 : 40, y - 6, 18, 3); }
+  }
+  g.restore();
+  g.strokeStyle = 'rgba(255,245,225,0.9)'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(32, 254); g.quadraticCurveTo(31, 130, 32, 10); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(32 + (Math.random() - 0.5) * 18, 232 + Math.random() * 18, 2 + Math.random() * 2, 0, 6.28); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const TEX_PENAS = [
+  texturaPena(['#B8221D', '#D8322B', '#E8473A']),
+  texturaPena(['#C42A22', '#E1402F', '#F3B23E', '#F7C64C']),
+  texturaPena(['#1C4F98', '#2A65B0', '#3E86C8']),
+  texturaPena(['#2E7F45', '#F3B23E', '#2A65B0']),
+];
+const geoPena = (() => { const g = new THREE.PlaneGeometry(0.16, 0.6, 1, 6); const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setZ(i, (y * y) * 0.5 + Math.abs(pos.getX(i)) * 0.6); }
+  g.computeVertexNormals(); return g; })();
+const geoPenugem = new THREE.PlaneGeometry(0.09, 0.09);
+const texPenugem = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,250,240,0.95)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+
 function soltarPenas(){
-  for (let i = 0; i < 14; i++) {
-    const m = new THREE.Mesh(geoPena, new THREE.MeshBasicMaterial({ color: coresPena[i % 4], side: THREE.DoubleSide, transparent: true }));
-    m.position.set(lia.x, lia.y, 0.2);
-    m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 5, Math.random() * 3 + 1, Math.random() * 3 + 1);
-    m.userData.giro = new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8);
+  const qtd = CELULAR ? 18 : 28;
+  for (let i = 0; i < qtd; i++) {
+    const penugem = i >= qtd - 8;
+    const mat = penugem
+      ? new THREE.MeshBasicMaterial({ map: texPenugem, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({ map: TEX_PENAS[i % TEX_PENAS.length], transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(penugem ? geoPenugem : geoPena, mat);
+    m.scale.setScalar(penugem ? 0.7 + Math.random() * 0.8 : 0.55 + Math.random() * 0.7);
+    m.position.set(lia.x + (Math.random() - 0.5) * 0.6, lia.y + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4);
+    m.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+    const ang = Math.random() * Math.PI * 2, forca = (penugem ? 1.5 : 3) + Math.random() * 3;
+    m.userData = {
+      v: new THREE.Vector3(Math.cos(ang) * forca, Math.abs(Math.sin(ang)) * forca * 0.8 + 1.5, (Math.random() * 0.5 + 0.5) * forca * 0.7),
+      giro: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9),
+      fase: Math.random() * 6.28, balanco: 0.6 + Math.random() * 0.8, leve: penugem ? 0.35 : 1, vida: 0, naAgua: false
+    };
     cena.add(m); penas.push(m);
+  }
+}
+// Movimento de pena: o empurrão some rápido (resistência do ar), ela desce devagar
+// balançando de um lado para o outro como uma folha, e ao tocar a água boia e vai embora com o rio
+function moverPenas(dt){
+  for (let i = penas.length - 1; i >= 0; i--) {
+    const pn = penas[i], u = pn.userData; u.vida += dt;
+    if (!u.naAgua) {
+      u.v.multiplyScalar(Math.max(0, 1 - dt * 3.2));
+      const queda = -0.9 * u.leve;
+      u.v.y += (queda - u.v.y) * Math.min(1, dt * 1.5);
+      const lado = Math.sin(u.vida * 3 * u.balanco + u.fase);
+      pn.position.x += (u.v.x + lado * 0.7 * u.leve) * dt;
+      pn.position.y += u.v.y * dt;
+      pn.position.z += u.v.z * dt;
+      u.giro.multiplyScalar(Math.max(0, 1 - dt * 0.8));
+      pn.rotation.x += u.giro.x * dt; pn.rotation.y += u.giro.y * dt;
+      pn.rotation.z = lado * 0.9 + u.giro.z * 0.05;
+      if (pn.position.y <= NIVEL_RIO + 0.03) { u.naAgua = true; pn.position.y = NIVEL_RIO + 0.03; pn.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); }
+    } else {
+      pn.position.z += dt * 1.2;
+      pn.position.y = NIVEL_RIO + 0.03 + Math.sin(u.vida * 2 + u.fase) * 0.01;
+    }
+    if (u.vida > 5) pn.material.opacity = Math.max(0, pn.material.opacity - dt * 0.6);
+    if (pn.material.opacity <= 0 || pn.position.z > 9) { cena.remove(pn); pn.material.dispose(); penas.splice(i, 1); }
   }
 }
 function fimDeJogo(o){
@@ -832,7 +901,7 @@ function atualizar(dt){
   // Posição e inclinação: inclina para o lado da curva e para cima ou baixo
   if (estado !== 'fim') lia.z = 0;
   liaRaiz.position.set(lia.x, lia.y, lia.z || 0);
-  for (let i = penas.length - 1; i >= 0; i--) { const pn = penas[i]; pn.userData.v.y -= dt * 4; pn.userData.v.multiplyScalar(1 - dt * 1.5); pn.position.addScaledVector(pn.userData.v, dt); pn.rotation.x += pn.userData.giro.x * dt; pn.rotation.y += pn.userData.giro.y * dt; pn.material.opacity -= dt * 0.5; if (pn.material.opacity <= 0 || pn.position.y < NIVEL_RIO) { cena.remove(pn); pn.material.dispose(); penas.splice(i, 1); } }
+  moverPenas(dt);
   const altura = lia.y - NIVEL_RIO;
   sombra.position.set(lia.x, NIVEL_RIO + 0.04, 0.3);
   sombra.scale.setScalar(Math.max(0.4, 1.3 - altura * 0.12));
