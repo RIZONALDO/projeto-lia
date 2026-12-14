@@ -127,6 +127,17 @@ html.tela-cheia .btn-som{top:60px}
 .missao-dados b{font-size:1rem; font-weight:500; font-variant-numeric:tabular-nums}
 .missao-dados span{font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; opacity:.7}
 
+/* Seletor de fases */
+.fases{display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem}
+.fases a{display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .95rem; border-radius:99px; border:1px solid var(--line); background:var(--surface); color:var(--floresta); text-decoration:none; font-weight:500; font-size:.9rem}
+.fases a:hover{background:var(--mata)}
+.fases a[aria-current="page"]{background:var(--floresta); border-color:var(--floresta); color:#FFFFFF}
+.fases .ico{width:15px; height:15px; display:none}
+.fases a.trancada{color:var(--muted)}
+.fases a.trancada .ico{display:block}
+a.botao{display:inline-block; text-decoration:none}
+.botao[hidden]{display:none}
+
 /* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
 .btn-sair{position:absolute; top:10px; right:10px; z-index:6; display:none}
 html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
@@ -154,6 +165,10 @@ html.tela-cheia .btn-sair{display:flex}
     <div class="eyebrow">Jogo da Lia · Fase 1</div>
     <h1>Voo da Lia: rumo ao hangar</h1>
     <p>O avião da Aliança vai decolar! A Lia voa pela estrada de terra no meio da floresta, passando pelas aldeias, e precisa chegar ao hangar antes de o tempo acabar.</p>
+    <nav class="fases" aria-label="Fases do jogo">
+      <a href="jogo3d-frente.html" aria-current="page">Fase 1 · Rumo ao hangar</a>
+      <a href="jogo3d-fase2.html" id="link-fase2"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Fase 2 · Sobre o Tumucumaque</a>
+    </nav>
   </header>
 
   <div class="jogo-area">
@@ -207,6 +222,7 @@ html.tela-cheia .btn-sair{display:flex}
         <p id="fim-extra"></p>
         <p><b id="fim-pontos">0</b> pontos · recorde <b id="fim-recorde">0</b></p>
         <button class="botao" id="btn-denovo" type="button">Jogar de novo</button>
+        <a class="botao" id="btn-proxima" href="jogo3d-fase2.html" hidden>Próxima fase →</a>
       </div>
     </div>
 
@@ -284,6 +300,12 @@ let recorde = 0;
 try { recorde = Number(localStorage.getItem('lia-voo-hangar-recorde')) || 0; } catch (e) {}
 function salvarRecorde(){ try { localStorage.setItem('lia-voo-hangar-recorde', recorde); } catch (e) {} }
 document.getElementById('recorde-inicio').textContent = recorde > 0 ? 'Seu recorde: ' + recorde : '';
+// a fase 2 fica com cadeado até a Lia chegar ao hangar a tempo
+function mostrarFases(){
+  let ok = recorde > 0; try { ok = ok || localStorage.getItem('lia-fase2') === '1'; } catch (e) {}
+  const l = document.getElementById('link-fase2'); l.classList.toggle('trancada', !ok); l.title = ok ? '' : 'Chegue ao hangar a tempo para abrir a Fase 2';
+}
+mostrarFases();
 
 // ---------- Qualidade: o celular recebe uma versão mais leve ----------
 const CELULAR = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
@@ -1151,6 +1173,8 @@ function fimDeJogo(chegou){
   const bonus = chegou ? Math.ceil(restante) * 2 : 0;
   pontos += bonus;
   const novo = chegou && pontos > recorde; if (novo) { recorde = pontos; salvarRecorde(); }
+  if (chegou) { try { localStorage.setItem('lia-fase2', '1'); } catch (e) {} mostrarFases(); }
+  document.getElementById('btn-proxima').hidden = !chegou;
   const foto = document.getElementById('fim-foto');
   foto.src = chegou ? 'img/expr-comemorando.jpg' : 'img/expr-atrapalhada.jpg';
   foto.alt = chegou ? 'A Lia comemorando' : 'A Lia atrapalhada';

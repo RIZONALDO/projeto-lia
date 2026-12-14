@@ -1,0 +1,1489 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Voo da Lia, fase 2: sobre o Tumucumaque. A Lia guia o avião da Aliança sobre o rio e a floresta até a pista da aldeia, recolhendo remédios, cadernos e Bíblias antes que a chuva chegue.">
+<link rel="icon" type="image/png" href="img/lia-selo.png">
+<title>Voo da Lia: sobre o Tumucumaque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Jost:wght@400;500&display=swap">
+<style>
+/* Mesmas cores e fontes da página do projeto. */
+:root{
+  color-scheme:light;
+  --bg:#F6F8F3; --mata:#E1ECDF; --surface:#FFFFFF;
+  --fg:#1B2721; --muted:#4A5850; --line:#D0DACF;
+  --floresta:#2C5F3A; --verde:#3E8C4E; --terracota:#984D26; --amarelo:#F3B23E; --rio:#3B7BA8;
+  --display:"Young Serif", Georgia, serif;
+  --body:"Jost", "Segoe UI", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:17px; line-height:1.6}
+h1,h2{font-family:var(--display); font-weight:400; color:var(--floresta); margin:0; line-height:1.15}
+:focus-visible{outline:3px solid var(--amarelo); outline-offset:2px; border-radius:4px}
+.wrap{max-width:1100px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+
+.nav{position:sticky; top:0; z-index:5; background:var(--surface); border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex; align-items:center; gap:1rem; padding-block:.55rem}
+.brand{display:flex; align-items:center; gap:.55rem; font-family:var(--display); color:var(--floresta); font-size:1.15rem; text-decoration:none}
+.brand img{width:46px; height:46px; border-radius:50%}
+.voltar{margin-left:auto; padding:.45rem 1rem; border-radius:99px; border:1px solid var(--line); color:var(--floresta); text-decoration:none; font-weight:500; font-size:.95rem; white-space:nowrap}
+.voltar:hover{background:var(--mata)}
+
+.topo{padding-block:2rem 1rem}
+.eyebrow{font-size:.82rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--terracota)}
+.topo h1{font-size:clamp(2.2rem, 6vw, 3.4rem); margin-top:.3rem}
+.topo p{color:var(--muted); max-width:60ch; margin:.6rem 0 0}
+
+.jogo-area{display:grid; grid-template-columns:auto minmax(0, 320px); justify-content:center; gap:1.75rem; align-items:start; padding-bottom:3rem}
+@media (max-width: 900px){ .jogo-area{grid-template-columns:1fr} }
+.palco{position:relative; width:100%; aspect-ratio:16/10; cursor:crosshair; max-height:calc(100svh - 90px); border-radius:18px; overflow:hidden; box-shadow:0 20px 40px -24px rgba(44,95,58,.6); background:linear-gradient(#8FCBE4, #DDF0E6 70%); touch-action:none; user-select:none; -webkit-user-select:none; scroll-margin-top:76px}
+@media (max-width: 600px){ .palco{aspect-ratio:3/4} }
+.palco canvas{display:block; width:100%; height:100%}
+
+.placar{position:absolute; top:12px; left:0; right:0; text-align:center; font-family:var(--display); font-size:2.6rem; color:#FFFFFF; text-shadow:0 2px 0 rgba(0,0,0,.25); pointer-events:none}
+.tela{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.7rem; padding:1.5rem; text-align:center; background:rgba(246,248,243,.88)}
+.tela[hidden]{display:none}
+.tela img{width:120px; height:120px; border-radius:50%; object-fit:cover; border:4px solid var(--surface); box-shadow:0 8px 20px -10px rgba(0,0,0,.4)}
+.tela h2{font-size:1.9rem}
+.tela p{margin:0; color:var(--muted)}
+.tela .fala{font-style:italic; color:var(--fg)}
+.botao{margin-top:.3rem; padding:.8rem 1.8rem; border:0; border-radius:99px; background:var(--floresta); color:#FFFFFF; font:500 1.1rem/1 var(--body); cursor:pointer}
+.botao:hover{background:var(--verde)}
+.botao[disabled]{opacity:.55; cursor:wait}
+.carregando{font-size:.95rem; color:var(--muted)}
+
+/* Informações ao lado do jogo: missão da fase, o que tem no caminho e a missão real */
+.info{display:flex; flex-direction:column; gap:1rem}
+.info-bloco{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:1.2rem 1.35rem}
+.info-rotulo{font-size:.74rem; font-weight:500; letter-spacing:.16em; text-transform:uppercase; color:var(--terracota); margin-bottom:.3rem}
+.info-bloco h2{font-size:1.4rem; margin-bottom:.45rem}
+.info-bloco p{margin:0; color:var(--muted); font-size:.98rem}
+.ficha-fase{display:grid; grid-template-columns:repeat(3, 1fr); gap:.5rem; margin:.9rem 0 0}
+.ficha-fase div{padding:.55rem .6rem; border-radius:12px; background:var(--mata)}
+.ficha-fase dt{font-size:.68rem; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.ficha-fase dd{margin:.1rem 0 0; font-weight:500; color:var(--floresta); font-size:.92rem; line-height:1.2}
+.caminho{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem}
+.caminho li{display:grid; grid-template-columns:14px 1fr; gap:.6rem; align-items:start; font-size:.95rem; color:var(--muted)}
+.caminho b{color:var(--fg); font-weight:500}
+.marca{width:12px; height:12px; margin-top:.4rem; border-radius:4px; background:var(--c)}
+.nota{margin-top:.8rem !important; padding-top:.7rem; border-top:1px solid var(--line); font-size:.9rem !important}
+.info-real{background:var(--floresta); border-color:var(--floresta)}
+.info-real .info-rotulo{color:var(--amarelo)}
+.info-real p{color:rgba(255,255,255,.88)}
+.info-real blockquote{margin:.9rem 0 0; padding-left:.85rem; border-left:3px solid var(--amarelo); font-family:var(--display); color:#FFFFFF; font-size:1.02rem; line-height:1.4}
+.info-real cite{display:block; margin-top:.3rem; font-family:var(--body); font-style:normal; font-size:.8rem; color:var(--amarelo)}
+.info-link{display:inline-block; margin-top:1rem; color:#FFFFFF; font-weight:500; text-decoration:none; border-bottom:1px solid rgba(255,255,255,.4)}
+.info-link:hover{border-bottom-color:var(--amarelo)}
+
+/* Jogo pensado para celular em pé (9:16) */
+#palco{aspect-ratio:9/16; width:auto; height:min(calc(100svh - 96px), 820px); max-width:100%; max-height:none; margin-inline:auto}
+@media (max-width: 900px){
+  .jogo-area{grid-template-columns:1fr; gap:1.25rem}
+  #palco{width:100%; height:auto; aspect-ratio:9/16; max-height:calc(100svh - 74px)}
+}
+@media (max-width: 600px){
+  .topo{padding-block:1rem .75rem}
+  .topo p{display:none}
+  .topo h1{font-size:1.7rem}
+  #palco{border-radius:14px; height:calc(100svh - 74px); aspect-ratio:auto}
+}
+
+/* Botões redondos sobre o jogo: vidro fosco, ícone em traço */
+.btn-som, .btn-sair{width:42px; height:42px; padding:0; border:1px solid rgba(255,255,255,.28); border-radius:50%; background:rgba(20,28,24,.42); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); color:#FFFFFF; cursor:pointer; align-items:center; justify-content:center; box-shadow:0 4px 14px -6px rgba(0,0,0,.45); transition:background .2s, transform .15s}
+.btn-som:hover, .btn-sair:hover{background:rgba(20,28,24,.6)}
+.btn-som:active, .btn-sair:active{transform:scale(.92)}
+.btn-som{position:absolute; top:10px; right:10px; z-index:5; display:flex}
+.ico{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.btn-som .ico-mudo{display:none}
+.btn-som[aria-pressed="true"] .ico-som{display:none}
+.btn-som[aria-pressed="true"] .ico-mudo{display:block}
+.btn-som[aria-pressed="true"]{background:rgba(120,30,25,.55)}
+html.tela-cheia .btn-som{top:60px}
+/* Relógio, aviso de batida e trilha até o hangar */
+.relogio{position:absolute; top:14px; left:14px; padding:.25rem .7rem; border-radius:99px; background:rgba(27,39,33,.55); color:#FFFFFF; font:500 1.15rem/1.2 var(--body); font-variant-numeric:tabular-nums; pointer-events:none}
+.relogio.pouco{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
+@keyframes pulsa{to{transform:scale(1.08)}}
+.aviso{position:absolute; top:28%; left:50%; transform:translateX(-50%); max-width:80%; padding:.5rem .95rem; border-radius:14px; background:rgba(255,255,255,.92); color:var(--fg); font-style:italic; text-align:center; pointer-events:none; box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+/* Painel da missão: status, trilha com a Lia indo até o avião e os números da fase */
+.missao{position:absolute; left:10px; right:10px; bottom:max(10px, env(safe-area-inset-bottom, 0px)); padding:.55rem .8rem .6rem; border:1px solid rgba(255,255,255,.2); border-radius:16px; background:rgba(20,28,24,.55); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); color:#FFFFFF; font-size:.78rem; line-height:1.25; pointer-events:none; box-shadow:0 8px 24px -12px rgba(0,0,0,.5)}
+.missao[hidden]{display:none}
+.missao-topo{display:flex; align-items:center; justify-content:space-between; gap:.5rem}
+.missao-titulo{font-weight:500; letter-spacing:.02em; opacity:.92; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.missao-titulo small{display:block; font-size:.68rem; font-weight:400; letter-spacing:.12em; text-transform:uppercase; opacity:.7}
+.missao-status{flex:none; display:inline-flex; align-items:center; gap:.35rem; padding:.18rem .6rem; border-radius:99px; font-size:.72rem; font-weight:500; background:#3E8C4E}
+.missao-status::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor; opacity:.9}
+.missao-status.apertado{background:#F3B23E; color:#3A2A08}
+.missao-status.atrasado{background:#B3261E; animation:pulsa .5s ease-in-out infinite alternate}
+.barra{position:relative; height:28px; margin:.35rem 40px 0 6px}
+.barra-trilho{position:absolute; left:0; right:0; top:50%; height:6px; margin-top:-3px; border-radius:99px; background:repeating-linear-gradient(90deg, rgba(255,255,255,.28) 0 8px, rgba(255,255,255,.1) 8px 14px)}
+.trilha-cheia{position:absolute; left:0; top:50%; height:6px; margin-top:-3px; width:0; border-radius:99px; background:linear-gradient(90deg, #F3B23E, #FFD978)}
+.trilha-lia{position:absolute; top:50%; left:0; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #FF6A5C, #C3241D); border:2px solid #FFFFFF; box-shadow:0 0 0 3px rgba(243,178,62,.35)}
+.barra-aviao{position:absolute; right:-42px; top:50%; width:44px; height:24px; margin-top:-13px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.missao-dados{display:grid; grid-template-columns:repeat(3, 1fr); gap:.4rem; margin-top:.3rem}
+.missao-dados div{display:flex; flex-direction:column; padding-top:.3rem; border-top:1px solid rgba(255,255,255,.14)}
+.missao-dados b{font-size:1rem; font-weight:500; font-variant-numeric:tabular-nums}
+.missao-dados span{font-size:.66rem; letter-spacing:.08em; text-transform:uppercase; opacity:.7}
+
+/* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
+.btn-sair{position:absolute; top:10px; right:10px; z-index:6; display:none}
+html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
+html.tela-cheia #palco{position:fixed; inset:0; z-index:1000; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; aspect-ratio:auto; margin:0; border-radius:0; box-shadow:none; touch-action:none}
+html.tela-cheia .btn-sair{display:flex}
+/* Seletor de fases */
+.fases{display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem}
+.fases a{display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .95rem; border-radius:99px; border:1px solid var(--line); background:var(--surface); color:var(--floresta); text-decoration:none; font-weight:500; font-size:.9rem}
+.fases a:hover{background:var(--mata)}
+.fases a[aria-current="page"]{background:var(--floresta); border-color:var(--floresta); color:#FFFFFF}
+.fases .ico{width:15px; height:15px}
+a.botao{display:inline-block; text-decoration:none}
+.botao[hidden]{display:none}
+/* Fase 2: vento do avião, chuva chegando, pacotes da missão */
+.vento{position:absolute; top:14px; left:14px; padding:.25rem .75rem; border-radius:99px; background:rgba(27,39,33,.55); color:#FFFFFF; font:500 .92rem/1.2 var(--body); pointer-events:none; transition:background .25s, transform .25s}
+.vento.forte{background:#3E8C4E; transform:scale(1.08)}
+.vento[hidden]{display:none}
+.chuva-tela{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .8s; background-size:128px 128px, 100% 100%; animation:chove 1s linear infinite}
+@keyframes chove{from{background-position:0 0, 0 0} to{background-position:-128px 512px, 0 0}}
+.molhado{position:absolute; inset:0; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center, rgba(120,170,220,0) 40%, rgba(80,135,200,.6)); transition:opacity .6s}
+.molhado.ativo{opacity:1; transition:opacity .08s}
+.barra-chuva{position:absolute; top:50%; left:0; width:30px; height:22px; margin:-13px 0 0 -15px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.missao-dados{grid-template-columns:1.3fr repeat(3, 1fr)}
+.pac b::before{content:""; display:inline-block; width:9px; height:9px; margin-right:.3rem; border-radius:3px; background:var(--c); vertical-align:1px}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<nav class="nav" aria-label="Navegação">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/lia-selo.png" alt="" width="46" height="46"><span>Projeto Lia</span></a>
+    <a class="voltar" href="index.html">← Voltar ao projeto</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="topo">
+    <div class="eyebrow">Jogo da Lia · Fase 2</div>
+    <h1>Voo da Lia: sobre o Tumucumaque</h1>
+    <p>O avião da Aliança decolou! Agora a Lia voa junto, sobre o rio e a floresta, guiando o piloto até a pista da aldeia antes que a chuva feche o caminho.</p>
+    <nav class="fases" aria-label="Fases do jogo">
+      <a href="jogo3d-frente.html">Fase 1 · Rumo ao hangar</a>
+      <a href="jogo3d-fase2.html" aria-current="page">Fase 2 · Sobre o Tumucumaque</a>
+    </nav>
+  </header>
+
+  <div class="jogo-area">
+    <div class="palco" id="palco">
+      <div class="chuva-tela" id="chuva-tela"></div>
+      <div class="molhado" id="molhado"></div>
+      <button class="btn-sair" id="btn-sair" type="button" aria-label="Sair da tela cheia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <button class="btn-som" id="btn-som" type="button" aria-label="Desligar o som" aria-pressed="false"><svg class="ico ico-som" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke="none"/><path d="M15.5 9.2a4 4 0 0 1 0 5.6M18 6.8a7.4 7.4 0 0 1 0 10.4"/></svg><svg class="ico ico-mudo" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+      <div class="placar" id="placar" hidden>0</div>
+      <div class="vento" id="vento" hidden>Siga o vento do avião</div>
+      <div class="aviso" id="aviso" hidden></div>
+      <div class="missao" id="trilha" hidden>
+        <div class="missao-topo">
+          <div class="missao-titulo"><small>Missão · Fase 2</small>Levar a ajuda à aldeia</div>
+          <span class="missao-status" id="missao-status">Longe da chuva</span>
+        </div>
+        <div class="barra">
+          <div class="barra-trilho"></div>
+          <div class="trilha-cheia" id="trilha-cheia"></div>
+          <svg class="barra-chuva" id="barra-chuva" viewBox="0 0 30 22" aria-hidden="true">
+            <g fill="#5B6875"><circle cx="10" cy="10" r="5"/><circle cx="16.5" cy="7.5" r="6"/><circle cx="22.5" cy="11" r="4.5"/><rect x="10" y="10" width="12.5" height="5.5"/></g>
+            <path d="M10.5 17.5l-1.3 3.2M15.5 17.5l-1.3 3.2M20.5 17.5l-1.3 3.2" stroke="#9FD0F5" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="trilha-lia" id="trilha-lia"></span>
+          <svg class="barra-aviao" viewBox="0 0 44 24" aria-hidden="true">
+            <path d="M8 13.5 L22 2 L36 13.5 Z" fill="#C9A55A"/>
+            <path d="M13 9.5 L22 2 L31 9.5 Z" fill="#B8934A"/>
+            <rect x="12" y="13.5" width="20" height="7.5" fill="#A87A4E"/>
+            <rect x="19.5" y="15.5" width="5" height="5.5" fill="#3A2616"/>
+            <rect x="3" y="21" width="38" height="2" rx="1" fill="#8A5A34"/>
+          </svg>
+        </div>
+        <div class="missao-dados">
+          <div><b id="m-dist">1.600 m</b><span>até a aldeia</span></div>
+          <div class="pac" style="--c:#E8473A"><b id="m-rem">0</b><span>remédios</span></div>
+          <div class="pac" style="--c:#3E86C8"><b id="m-cad">0</b><span>cadernos</span></div>
+          <div class="pac" style="--c:#8A5A34"><b id="m-bib">0</b><span>Bíblias</span></div>
+        </div>
+      </div>
+
+      <div class="tela" id="tela-inicio">
+        <img src="img/expr-alegre.jpg" alt="A Lia sorrindo">
+        <h2 id="inicio-titulo">Bora pra aldeia?</h2>
+        <p id="inicio-texto">Siga o avião da Aliança! Voe no rastro de vento dele para ir mais rápido e pegue os pacotes que caíram: remédios, cadernos e Bíblias.</p>
+        <button class="botao" id="btn-jogar" type="button" disabled>Carregando a Lia…</button>
+        <a class="botao" id="btn-fase1" href="jogo3d-frente.html" hidden>Jogar a Fase 1</a>
+        <p id="recorde-inicio"></p>
+      </div>
+
+      <div class="tela" id="tela-fim" hidden>
+        <img id="fim-foto" src="img/expr-atrapalhada.jpg" alt="A Lia atrapalhada">
+        <h2 id="fim-titulo">Opa!</h2>
+        <p class="fala" id="fim-fala"></p>
+        <p id="fim-extra"></p>
+        <p id="fim-bonus"></p>
+        <p><b id="fim-pontos">0</b> pontos · recorde <b id="fim-recorde">0</b></p>
+        <button class="botao" id="btn-denovo" type="button">Jogar de novo</button>
+      </div>
+    </div>
+
+    <aside class="info">
+      <section class="info-bloco">
+        <div class="info-rotulo">A missão desta fase</div>
+        <h2>Levar a ajuda à aldeia</h2>
+        <p>A Lia pegou o voo! O avião da Aliança atravessa o Tumucumaque levando remédios, cadernos e Bíblias. A Lia voa junto, guiando o piloto pelo rio até a pista de terra da aldeia, antes que a chuva feche o caminho.</p>
+        <dl class="ficha-fase">
+          <div><dt>Destino</dt><dd>Pista da aldeia</dd></div>
+          <div><dt>Distância</dt><dd>1.600 metros</dd></div>
+          <div><dt>Atrás</dt><dd>A chuva</dd></div>
+        </dl>
+      </section>
+
+      <section class="info-bloco">
+        <div class="info-rotulo">No caminho</div>
+        <ul class="caminho">
+          <li><span class="marca" style="--c:#5B6875"></span><span><b>Nuvens de chuva</b>: atravessar uma deixa a Lia molhada e mais lenta.</span></li>
+          <li><span class="marca" style="--c:#8E8E86"></span><span><b>Morros de pedra</b> da serra: passe por cima ou pelo lado.</span></li>
+          <li><span class="marca" style="--c:#2F7A3C"></span><span><b>Castanheiras gigantes</b>, mais altas que a mata: desvie da copa.</span></li>
+          <li><span class="marca" style="--c:#9FD0F5"></span><span><b>Rastro de vento</b> do avião: voe dentro dele para ir mais rápido.</span></li>
+          <li><span class="marca" style="--c:#E8473A"></span><span><b>Pacotes da missão</b> que caíram do avião: remédios, cadernos e Bíblias.</span></li>
+        </ul>
+        <p class="nota">Aqui não tem relógio: a nuvem no painel mostra a chuva vindo atrás. Fique na frente dela até a aldeia.</p>
+      </section>
+
+      <section class="info-bloco info-real">
+        <div class="info-rotulo">A missão de verdade</div>
+        <p>O Tumucumaque fica no norte do Brasil, entre serras e rios, longe de qualquer estrada. Muitas aldeias só são alcançadas por pistas de terra abertas no meio da floresta. A cada voo, a Aliança de Esperança leva cuidado, estudo e a Palavra de Deus para quem mora lá.</p>
+        <blockquote>“Como são belos os pés dos que anunciam boas-novas!” <cite>Romanos 10:15</cite></blockquote>
+        <a class="info-link" href="index.html">Conheça o Projeto Lia →</a>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<script type="module">
+/* =========================================================
+   VOO DA LIA, FASE 2: SOBRE O TUMUCUMAQUE
+   A Lia voa alto, sobre as copas e o rio, junto com o avião da Aliança.
+   Nuvens de chuva, morros de pedra e castanheiras vêm do fundo; o rastro
+   de vento do avião dá velocidade; a chuva vem atrás. No fim, o avião
+   pousa na pista da aldeia e a Lia pousa na cauda dele.
+   ========================================================= */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ---------- Ajustes do jogo ----------
+const VEL_INICIAL = 17;       // velocidade com que a floresta passa lá embaixo
+const VEL_MAX = 30;
+const VEL_VENTO = 34;         // no rastro de vento do avião a Lia vai mais rápido
+const DIST_SPAWN = -70;       // onde os obstáculos nascem
+const ESPACO = 20;            // distância entre obstáculos
+let LIM_X = 2.3; const LIM_Y_MIN = -1.3; let LIM_Y_MAX = 3.8;  // até onde a Lia pode ir (ajustado ao tamanho da tela)
+const RAIO_LIA = 0.6;
+const LIA_LARGURA = 1.05;   // meia largura com as asas
+const LIA_ALTURA = 0.5;     // meia altura do corpo
+const LIA_FUNDO = 0.7;      // quanto o bico vai à frente do centro
+const NIVEL_CHAO = -9;      // chão da floresta e o rio, lá embaixo
+const Y_COPA = -5.6;        // topo das copas
+const DIST_ALDEIA = 1600;   // distância da largada até a pista da aldeia
+const CHUVA_VEL = 15.5;     // a chuva vem atrás, um pouco mais devagar que a Lia
+const CHUVA_INICIO = -260;  // a chuva começa 260 m atrás
+const Z_AVIAO = -30, Y_AVIAO = 5.4;   // o avião voa à frente e acima da Lia
+const Z_POUSO = -38;        // onde o avião para na pista
+const naAldeia = () => false;
+const palco = document.getElementById('palco');
+const placar = document.getElementById('placar');
+const telaInicio = document.getElementById('tela-inicio');
+const telaFim = document.getElementById('tela-fim');
+const btnJogar = document.getElementById('btn-jogar');
+
+let recorde = 0;
+try { recorde = Number(localStorage.getItem('lia-voo-aldeia-recorde')) || 0; } catch (e) {}
+function salvarRecorde(){ try { localStorage.setItem('lia-voo-aldeia-recorde', recorde); } catch (e) {} }
+document.getElementById('recorde-inicio').textContent = recorde > 0 ? 'Seu recorde: ' + recorde : '';
+// A fase 2 abre depois que a Lia chega ao hangar na fase 1
+let liberada = false;
+try { liberada = localStorage.getItem('lia-fase2') === '1' || Number(localStorage.getItem('lia-voo-hangar-recorde')) > 0; } catch (e) {}
+if (new URLSearchParams(location.search).has('livre')) liberada = true;
+if (!liberada) {
+  document.getElementById('inicio-titulo').textContent = 'Fase 2 trancada';
+  document.getElementById('inicio-texto').textContent = 'Para abrir esta fase, a Lia primeiro precisa chegar ao hangar a tempo na Fase 1.';
+  btnJogar.hidden = true; document.getElementById('btn-fase1').hidden = false;
+}
+// ---------- Qualidade: o celular recebe uma versão mais leve ----------
+const CELULAR = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 700;
+
+// ---------- Cena ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: !CELULAR, alpha: false, powerPreference: 'high-performance' }); }
+catch (e) { btnJogar.textContent = 'Seu navegador não abre jogos 3D'; throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CELULAR ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+palco.prepend(renderer.domElement);
+
+const COR_NEVOA = 0xAFCBD0;
+const cena = new THREE.Scene();
+cena.fog = new THREE.Fog(COR_NEVOA, 60, 150);
+const camera = new THREE.PerspectiveCamera(60, 16 / 10, 0.1, 300);
+const luzCeu = new THREE.HemisphereLight(0xBFDDF5, 0x3F5E2C, 0.95); cena.add(luzCeu);
+const sol = new THREE.DirectionalLight(0xFFE2A8, 2.9); sol.position.set(-6, 12, -10); cena.add(sol);
+const contraLuz = new THREE.DirectionalLight(0xB8D8FF, 0.6); contraLuz.position.set(4, 3, 8); cena.add(contraLuz);
+// ---------- Etapa 1: sombreamento em desenho (toon) com brilho no contorno ----------
+function rampa(valores){
+  const t = new THREE.DataTexture(new Uint8Array(valores), valores.length, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+}
+const RAMPA = rampa([95, 175, 255]);          // 3 faixas de luz, como desenho
+const RAMPA_LIA = rampa([120, 190, 230, 255]); // a Lia ganha uma faixa a mais, mais suave
+function comContorno(mat, forca = 0.3, cor = 0xFFF1CC){
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCorContorno = { value: new THREE.Color(cor) };
+    sh.uniforms.uForcaContorno = { value: forca };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCorContorno; uniform float uForcaContorno;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+        float fres = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        gl_FragColor.rgb += uCorContorno * fres * uForcaContorno;`);
+  };
+  mat.customProgramCacheKey = () => 'contorno';
+  return mat;
+}
+function toon(cor, extra = {}){ const { contorno = 0.12, ...resto } = extra; return comContorno(new THREE.MeshToonMaterial({ color: cor, gradientMap: RAMPA, ...resto }), contorno); }
+const MAT_VERTICE = toon(0xFFFFFF, { vertexColors: true });   // material único das peças com cor por vértice
+
+// Junta várias partes numa geometria só, com cor por vértice (1 desenho por tipo de peça)
+function parte(geo, cor, matriz){
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  if (matriz) g.applyMatrix4(matriz);
+  g.deleteAttribute('uv');
+  const c = new THREE.Color(cor), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+  const nor = g.attributes.normal;
+  for (let i = 0; i < n; i++) { const v = (0.95 + Math.random() * 0.1) * (0.72 + 0.38 * (nor.getY(i) * 0.5 + 0.5)); arr[i*3] = c.r * v; arr[i*3+1] = c.g * v; arr[i*3+2] = c.b * v; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
+const M = (x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
+const juntar = (partes) => BufferGeometryUtils.mergeGeometries(partes, false);
+function bolha(raio, forca = 0.12, seg = 14){   // esfera lisa e levemente irregular, para copas, arbustos e nuvens
+  const g = new THREE.SphereGeometry(raio, seg, Math.round(seg * 0.7)); const p = g.attributes.position;
+  const fx = Math.random() * 10, fz = Math.random() * 10;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + (Math.sin(x * 2.3 / raio + fx) * Math.cos(z * 2.1 / raio + fz) + Math.sin(y * 3.1 / raio)) * forca * 0.5;
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+function irregular(geo, forca){   // deixa a forma menos perfeita, mais "orgânica"
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) { const k = 1 + (Math.sin(i * 12.9898) * 43758.5453 % 1) * forca; p.setXYZ(i, p.getX(i) * k, p.getY(i) * (1 + (k - 1) * 0.6), p.getZ(i) * k); }
+  geo.computeVertexNormals(); return geo;
+}
+// ---------- Céu que muda: sol, nublado no meio do caminho, fim de tarde dourado na chegada ----------
+const DIR_SOL = new THREE.Vector3(-0.35, 0.32, -1).normalize();
+const ceu = new THREE.Mesh(new THREE.SphereGeometry(240, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uSol: { value: DIR_SOL.clone() }, uTarde: { value: 0 }, uNublado: { value: 0 } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vDir; uniform vec3 uSol; uniform float uTarde; uniform float uNublado;
+    void main(){
+      float h = clamp(vDir.y, -0.2, 1.0);
+      vec3 horizonte = mix(vec3(0.62, 0.78, 0.76), vec3(1.0, 0.72, 0.46), uTarde);
+      vec3 meio = mix(vec3(0.38, 0.64, 0.88), vec3(0.88, 0.62, 0.56), uTarde);
+      vec3 topo = mix(vec3(0.16, 0.40, 0.76), vec3(0.34, 0.32, 0.60), uTarde);
+      vec3 cor = mix(horizonte, meio, smoothstep(0.0, 0.22, h));
+      cor = mix(cor, topo, smoothstep(0.22, 0.85, h));
+      float s = max(dot(normalize(vDir), uSol), 0.0);
+      cor += vec3(1.0, 0.80, 0.50) * (pow(s, 24.0) * (0.15 + uTarde * 0.4) + pow(s, 600.0) * 0.8);
+      cor = mix(cor, vec3(0.56, 0.61, 0.66) * (0.85 + 0.2 * h), uNublado);
+      gl_FragColor = vec4(cor, 1.0);
+      #include <colorspace_fragment>
+    }`
+}));
+cena.add(ceu);
+// serras de pedra do Tumucumaque no horizonte
+const matSerra = toon(0x6C8784, { contorno: 0.1 });
+for (let i = 0; i < 11; i++) {
+  const m = new THREE.Mesh(bolha(1, 0.22), matSerra);
+  const lado = i % 2 ? 1 : -1;
+  m.scale.set(9 + Math.random() * 14, 10 + Math.random() * 14, 9);
+  m.position.set(lado * (12 + Math.random() * 42), NIVEL_CHAO - 1, -125 - Math.random() * 45);
+  cena.add(m);
+}
+
+// ---------- Lá embaixo: o mar de copas, o rio que a Lia segue e a clareira da aldeia ----------
+const COMP = 120;   // comprimento do trecho de floresta que se repete
+let distancia = 0;  // quanto o mundo já andou (sobe sempre)
+const uniformesChao = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTempo: { value: 0 }, uRolagem: { value: 0 }, uAldeia: { value: 1e5 } }]);
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(240, 240, 1, 1), new THREE.ShaderMaterial({
+  fog: true, uniforms: uniformesChao,
+  vertexShader: `varying vec3 vMundo;
+    #include <fog_pars_vertex>
+    void main(){ vec4 m = modelMatrix * vec4(position, 1.0); vMundo = m.xyz; vec4 mvPosition = viewMatrix * m; gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+    }`,
+  fragmentShader: `uniform float uRolagem; uniform float uTempo; uniform float uAldeia; varying vec3 vMundo;
+    #include <fog_pars_fragment>
+    float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      float a = fract(sin(dot(i, vec2(127.1,311.7)))*43758.55), b = fract(sin(dot(i+vec2(1,0), vec2(127.1,311.7)))*43758.55);
+      float c = fract(sin(dot(i+vec2(0,1), vec2(127.1,311.7)))*43758.55), d = fract(sin(dot(i+vec2(1,1), vec2(127.1,311.7)))*43758.55);
+      return mix(mix(a,b,f.x), mix(c,d,f.x), f.y); }
+    void main(){
+      vec2 p = vec2(vMundo.x, vMundo.z - uRolagem);
+      // copas vistas de cima: manchas de vários verdes
+      float n1 = ruido(p * 0.35), n2 = ruido(p * 1.1), n3 = ruido(p * 3.0);
+      vec3 mata = mix(vec3(0.10, 0.27, 0.09), vec3(0.22, 0.45, 0.15), n1 * 0.55 + n2 * 0.3 + n3 * 0.15);
+      mata *= 0.75 + 0.35 * smoothstep(0.3, 0.7, n2);
+      // o rio faz curvas e, perto da aldeia, desvia para o lado da clareira
+      float rioX = sin(p.y * 0.045) * 1.3 + sin(p.y * 0.11 + 1.7) * 0.4 + (1.0 - smoothstep(uAldeia + 15.0, uAldeia + 45.0, vMundo.z)) * 19.0;
+      float dr = abs(vMundo.x - rioX) + (ruido(vec2(p.y * 0.2, 5.0)) - 0.5) * 0.8;
+      vec3 agua = mix(vec3(0.16, 0.36, 0.42), vec3(0.28, 0.52, 0.58), ruido(p * vec2(0.6, 0.15) + vec2(0.0, uTempo * 0.3)));
+      agua += vec3(step(0.82, ruido(p * vec2(2.2, 0.5) + vec2(uTempo * 0.6, uTempo * 0.2))) * 0.3);   // brilho do sol na água
+      vec3 cor = mix(agua, vec3(0.62, 0.52, 0.36), smoothstep(2.1, 2.4, dr));   // prainha de areia
+      cor = mix(cor, mata, smoothstep(2.6, 3.3, dr));
+      // clareira da aldeia com a pista de terra no meio
+      float dc = length(vec2(vMundo.x, (vMundo.z - uAldeia) / 1.9)) + (ruido(p * 0.5) - 0.5) * 2.0;
+      vec3 terreiro = mix(vec3(0.36, 0.48, 0.18), vec3(0.47, 0.56, 0.24), n2);
+      cor = mix(terreiro, cor, smoothstep(15.0, 17.0, dc));
+      float pista = (1.0 - smoothstep(2.1, 2.5, abs(vMundo.x))) * (1.0 - smoothstep(29.0, 31.0, abs(vMundo.z - uAldeia)));
+      cor = mix(cor, mix(vec3(0.48, 0.26, 0.11), vec3(0.62, 0.38, 0.18), n3), pista);
+      gl_FragColor = vec4(cor, 1.0);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`
+}));
+chao.rotation.x = -Math.PI / 2; chao.position.set(0, NIVEL_CHAO, -95); cena.add(chao);
+const VERDES = [0x3F8F3A, 0x4FA544, 0x2F7A3C, 0x6CB84F];
+const verde = () => VERDES[Math.floor(Math.random() * VERDES.length)];
+function arvoreFrondosa(){
+  const alt = 3.2 + Math.random() * 1.2;
+  const p = [parte(new THREE.CylinderGeometry(0.22, 0.42, alt, 8), 0x6E4A2E, M(0, alt / 2, 0, 1, 1, 1, 0, 0, 0.05))];
+  // dois galhos saindo do tronco
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.14, 1.6, 6), 0x6E4A2E, M(-0.55, alt - 0.2, 0, 1, 1, 1, 0, 0, 0.9)));
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.14, 1.5, 6), 0x6E4A2E, M(0.55, alt - 0.1, 0.1, 1, 1, 1, 0, 0, -0.9)));
+  // copa compacta: uma bola grande no meio, outras em volta e por cima, todas se encostando
+  const cor = verde();
+  p.push(parte(bolha(1.6, 0.12), cor, M(0, alt + 1.2, 0, 1.15, 0.85, 1.1)));
+  for (let i = 0; i < 5; i++) { const ang = i / 5 * Math.PI * 2 + Math.random() * 0.4;
+    p.push(parte(bolha(1.0 + Math.random() * 0.3, 0.12), Math.random() < 0.5 ? cor : verde(), M(Math.cos(ang) * 1.35, alt + 0.7 + Math.random() * 0.5, Math.sin(ang) * 1.1, 1, 0.8, 1))); }
+  p.push(parte(bolha(1.0, 0.1), cor, M(0.2, alt + 2.2, -0.1, 1, 0.8, 1)));
+  return juntar(p);
+}
+function acaizeiro(){
+  const alt = 6.5;
+  const p = [parte(new THREE.CylinderGeometry(0.09, 0.13, alt, 7), 0x8C7A5B, M(0, alt / 2, 0, 1, 1, 1, 0, 0, 0.04))];
+  for (let i = 0; i < 5; i++) p.push(parte(new THREE.TorusGeometry(0.12, 0.025, 4, 10), 0x6F6048, M(0, 0.8 + i * 1.1, 0, 1, 1, 1, Math.PI / 2, 0, 0)));   // anéis do tronco
+  p.push(parte(bolha(0.22, 0.05, 8), 0x5E7A3A, M(0.27, alt, 0, 1, 1.6, 1)));   // palmito no alto
+  // folhas: gotas compridas e achatadas, saindo em leque e caindo para fora
+  for (let i = 0; i < 10; i++) {
+    const ang = (i / 10) * Math.PI * 2, queda = 0.55 + (i % 3) * 0.2;
+    const folha = new THREE.SphereGeometry(1, 10, 6); folha.scale(0.22, 0.035, 1.6); folha.translate(0, 0, 1.5);
+    const pos = folha.attributes.position; for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); pos.setY(k, pos.getY(k) - z * z * 0.12); }
+    folha.computeVertexNormals();
+    p.push(parte(folha, verde(), M(0.27, alt + 0.2, 0, 1, 1, 1, queda * 0.35, ang, 0)));
+  }
+  return juntar(p);
+}
+function samauma(){
+  const p = [parte(new THREE.CylinderGeometry(0.6, 1.1, 11, 9), 0x8A6A48, M(0, 5.5, 0))];
+  for (let i = 0; i < 5; i++) p.push(parte(new THREE.ConeGeometry(0.5, 2.6, 4), 0x7E5E3E, M(Math.cos(i * 1.26) * 0.9, 1, Math.sin(i * 1.26) * 0.9, 0.5, 1, 1.6, 0, -i * 1.26, 0)));   // raízes de tábua
+  const cs = verde(); p.push(parte(bolha(1, 0.1), cs, M(0, 11.6, 0, 4.2, 1.5, 3.6)));
+  for (let i = 0; i < 7; i++) { const ang = i / 7 * Math.PI * 2; p.push(parte(bolha(1, 0.12), i % 2 ? cs : verde(), M(Math.cos(ang) * 3.2, 11 + Math.random() * 0.8, Math.sin(ang) * 2.6, 2, 1, 1.8))); }
+  return juntar(p);
+}
+function arbusto(){
+  const p = [], cor = verde(); for (let i = 0; i < 5; i++) p.push(parte(bolha(0.6 + Math.random() * 0.25, 0.15), i < 3 ? cor : verde(), M((Math.random() - 0.5) * 1.3, 0.45 + Math.random() * 0.3, (Math.random() - 0.5) * 1.1, 1, 0.8, 1)));
+  return juntar(p);
+}
+function pedra(){
+  let g = irregular(new THREE.DodecahedronGeometry(0.8, 0), 0.25); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv');
+  const n = g.attributes.normal, arr = new Float32Array(n.count * 3), cinza = new THREE.Color(0x8E8E86), musgo = new THREE.Color(0x5E9A45), c = new THREE.Color();
+  for (let i = 0; i < n.count; i++) { c.copy(cinza).lerp(musgo, n.getY(i) > 0.55 ? 1 : 0); arr.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); g.scale(1.2, 0.7, 1); return g;
+}
+// Oca: parede baixa de madeira e barro, telhado alto de palha em camadas
+function oca(){
+  const p = [parte(new THREE.CylinderGeometry(1.8, 1.9, 1.3, 14), 0xA87A4E, M(0, 0.65, 0))];
+  p.push(parte(new THREE.BoxGeometry(0.75, 1.1, 0.2), 0x3A2616, M(0, 0.55, 1.85)));   // porta
+  p.push(parte(new THREE.ConeGeometry(2.55, 1.6, 16), 0xB8934A, M(0, 1.95, 0)));
+  p.push(parte(new THREE.ConeGeometry(1.9, 1.5, 14), 0xC9A55A, M(0, 2.85, 0)));
+  p.push(parte(new THREE.ConeGeometry(1.05, 1.2, 12), 0xA8873F, M(0, 3.75, 0)));
+  return juntar(p);
+}
+// Tapiri: abrigo aberto com quatro esteios e telhado de duas águas
+function tapiri(){
+  const p = [];
+  [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]].forEach(([x, z]) => p.push(parte(new THREE.CylinderGeometry(0.09, 0.11, 2, 6), 0x6E4A2E, M(x, 1, z))));
+  p.push(parte(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 6), 0x6E4A2E, M(0, 2.85, 0, 1, 1, 1, 0, 0, Math.PI / 2)));   // cumeeira
+  p.push(parte(new THREE.BoxGeometry(3.6, 0.14, 1.75), 0xC2A052, M(0, 2.45, -0.72, 1, 1, 1, 0.55, 0, 0)));
+  p.push(parte(new THREE.BoxGeometry(3.6, 0.14, 1.75), 0xB8934A, M(0, 2.45, 0.72, 1, 1, 1, -0.55, 0, 0)));
+  p.push(parte(new THREE.BoxGeometry(1.6, 0.08, 0.5), 0x8A5A34, M(0.3, 0.45, 0.2)));   // banco
+  return juntar(p);
+}
+// Fogueira: lenha cruzada e chama
+function fogueira(){
+  const p = [];
+  for (let i = 0; i < 4; i++) p.push(parte(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 5), 0x5A3A22, M(0, 0.12, 0, 1, 1, 1, Math.PI / 2, i * 0.8, 0.25)));
+  p.push(parte(new THREE.ConeGeometry(0.3, 0.75, 6), 0xF08A2B, M(0, 0.45, 0)));
+  p.push(parte(new THREE.ConeGeometry(0.16, 0.5, 6), 0xFFD447, M(0.05, 0.42, 0.05)));
+  return juntar(p);
+}
+// Cada tipo de peça vira um InstancedMesh: muitas cópias, 1 desenho só (bom para celular)
+const grupos = [];
+function espalhar(geo, qtd, posicao, escala, fator = 1, girar = true, balanca = 0){
+  const itens = [];
+  for (let i = 0; i < qtd; i++) {
+    let x, y, z, t = 0;
+    do { [x, y] = posicao(i); z = -Math.random() * COMP + 10; } while (naAldeia(x, z) && ++t < 40);   // não nasce árvore no terreiro
+    itens.push({ x, y, z, e: escala(), r: girar ? Math.random() * 6.28 : 0, f: Math.random() * 6.28 });
+  }
+  fixos(geo, itens, fator, balanca);
+}
+function fixos(geo, itens, fator = 1, balanca = 0){
+  const mesh = new THREE.InstancedMesh(geo, MAT_VERTICE, itens.length); mesh.frustumCulled = false;
+  cena.add(mesh); grupos.push({ mesh, itens, fator, balanca });
+}
+// ---------- Copas da mata vistas de cima e castanheiras que passam da altura da floresta ----------
+function copa(){
+  const p = [], cor = verde();
+  p.push(parte(bolha(1.7, 0.14, 12), cor, M(0, 0, 0, 1.15, 0.7, 1.1)));
+  const n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * 0.5;
+    p.push(parte(bolha(1.0 + Math.random() * 0.4, 0.14, 10), Math.random() < 0.5 ? cor : verde(), M(Math.cos(a) * 1.5, -0.3 + Math.random() * 0.5, Math.sin(a) * 1.3, 1, 0.7, 1))); }
+  return juntar(p);
+}
+// copa larga e achatada da castanheira, com dois galhos grossos (centro da copa na origem)
+function copaCastanheira(){
+  const p = [], cor = verde();
+  [-1, 1].forEach(l => p.push(parte(new THREE.CylinderGeometry(0.09, 0.18, 2.2, 6), 0xA8977E, M(l * 0.75, -0.9, 0, 1, 1, 1, 0, 0, -l * 0.75))));
+  p.push(parte(bolha(1.3, 0.12, 12), cor, M(0, 0.1, 0, 1.3, 0.62, 1.2)));
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + Math.random() * 0.4;
+    p.push(parte(bolha(0.8 + Math.random() * 0.25, 0.14, 10), i % 2 ? cor : verde(), M(Math.cos(a) * 1.25, -0.15 + Math.random() * 0.3, Math.sin(a) * 1.05, 1, 0.65, 1))); }
+  return juntar(p);
+}
+function castanheiraAlta(){ return juntar([parte(new THREE.CylinderGeometry(0.3, 0.5, 6, 8), 0xA8977E, M(0, 0, 0)), copaCastanheira().translate(0, 3.6, 0)]); }
+
+const ladoMata = (min, max, yMin, yMax) => (i) => [(i % 2 ? 1 : -1) * (min + Math.pow(Math.random(), 1.3) * (max - min)), yMin + Math.random() * (yMax - yMin)];
+for (let k = 0; k < 3; k++) espalhar(copa(), CELULAR ? 60 : 105, ladoMata(5.2, 34, Y_COPA - 1.9, Y_COPA - 1.2), () => 0.9 + Math.random() * 0.5);
+espalhar(castanheiraAlta(), CELULAR ? 7 : 12, ladoMata(8, 30, Y_COPA - 1.2, Y_COPA - 0.6), () => 0.95 + Math.random() * 0.35);
+
+const mTmp = new THREE.Matrix4(), qGiro = new THREE.Quaternion(), vEsc = new THREE.Vector3(), vPos = new THREE.Vector3(), eixoY = new THREE.Vector3(0, 1, 0);
+function moverFloresta(andar){
+  const az = aldeia.visible ? aldeia.position.z : -1e9;
+  for (const g of grupos) {
+    g.itens.forEach((it, i) => {
+      it.z += andar * g.fator; if (it.z > 12) it.z -= COMP;
+      vPos.set(it.x, it.y, it.z);
+      // na aldeia a mata abre a clareira, e o rio desvia para o lado
+      const clareira = (Math.abs(it.x) < 21 && it.z > az - 40 && it.z < az + 40) || (it.x > 14 && it.x < 25 && it.z < az + 45);
+      qGiro.setFromAxisAngle(eixoY, it.r); vEsc.setScalar(clareira ? 0 : it.e);
+      g.mesh.setMatrixAt(i, mTmp.compose(vPos, qGiro, vEsc));
+    });
+    g.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ---------- Nuvens: as fofas lá no alto e a neblina baixa sobre a mata ----------
+const decoracao = [];
+function reciclar(obj, comprimento){ if (obj.position.z > 8) obj.position.z -= comprimento; }
+const matNuvem = comContorno(new THREE.MeshToonMaterial({ color: 0xDCE6EC, gradientMap: RAMPA, emissive: 0x6F8296, emissiveIntensity: 0.1 }), 0.08, 0xFFE6B0);
+function geoNuvem(){
+  const partes = [];
+  for (let k = 0; k < 5; k++) partes.push(bolha(1 + Math.random() * 0.8, 0.06, 12).translate(k * 1.3 - 2.6, Math.random() * 0.6, Math.random() * 0.8));
+  return BufferGeometryUtils.mergeGeometries(partes.map(g => { g.deleteAttribute('uv'); return g; }));
+}
+for (let i = 0; i < (CELULAR ? 7 : 11); i++) {
+  const n = new THREE.Mesh(geoNuvem(), matNuvem);
+  n.scale.setScalar(1 + Math.random() * 0.8);
+  n.position.set((Math.random() - 0.5) * 70, 13 + Math.random() * 6, -Math.random() * 130 + 8);
+  cena.add(n); decoracao.push({ obj: n, fator: 0.2, comp: 130 });
+}
+const matNeblina = new THREE.MeshToonMaterial({ color: 0xF2F6F6, gradientMap: RAMPA, transparent: true, opacity: 0.55, depthWrite: false });
+for (let i = 0; i < (CELULAR ? 6 : 10); i++) {
+  const n = new THREE.Mesh(geoNuvem(), matNeblina);
+  n.scale.set(1.6 + Math.random(), 0.35, 1.2 + Math.random() * 0.6);
+  n.position.set((i % 2 ? 1 : -1) * (7 + Math.random() * 20), Y_COPA + 0.5, -Math.random() * 130 + 8);
+  cena.add(n); decoracao.push({ obj: n, fator: 1, comp: 130, baixa: true });
+}
+
+// ---------- O avião da Aliança: monomotor de asa alta, branco com faixas terracota e amarela ----------
+function criarAviao(){
+  const aviao = new THREE.Group(), helice = new THREE.Group();
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, alvo = aviao) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); alvo.add(m); return m; };
+  const branco = toon(0xF4F2EC), terracota = toon(0x984D26), amarelo = toon(0xF3B23E), escuro = toon(0x22282C), metal = toon(0x8E9499);
+  const fus = new THREE.CylinderGeometry(0.62, 0.34, 5.6, 14); fus.rotateX(Math.PI / 2);
+  add(fus, branco, 0, 1.45, 0);
+  add(new THREE.CylinderGeometry(0.6, 0.64, 0.9, 14), terracota, 0, 1.45, 3.1, Math.PI / 2);        // capô do motor
+  add(new THREE.ConeGeometry(0.2, 0.45, 10), metal, 0, 1.45, 3.75, Math.PI / 2);                       // cubo da hélice
+  helice.position.set(0, 1.45, 3.7); aviao.add(helice);
+  add(new THREE.BoxGeometry(0.16, 2.2, 0.05), escuro, 0, 0, 0, 0, 0, 0, helice);
+  [-1, 1].forEach(l => {
+    add(new THREE.BoxGeometry(0.04, 0.2, 4.6), terracota, l * 0.56, 1.5, -0.2);                        // faixa terracota
+    add(new THREE.BoxGeometry(0.04, 0.1, 4.2), amarelo, l * 0.54, 1.28, -0.3);                         // faixa amarela
+    add(new THREE.BoxGeometry(0.04, 0.42, 0.9), escuro, l * 0.5, 1.82, 1.3);                           // janelas da cabine
+    add(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 5), metal, l * 1.6, 1.6, 0.9, 0, 0, l * 1.05);   // escora da asa
+    add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5), metal, l * 0.75, 0.6, 1.9, 0, 0, l * 0.5);     // trem de pouso
+    add(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14), escuro, l * 1.0, 0.3, 1.9, 0, 0, Math.PI / 2);  // roda
+    add(new THREE.BoxGeometry(0.6, 0.08, 0.3), amarelo, l * 4.55, 2.2, 1.1);                           // ponta da asa
+  });
+  add(new THREE.BoxGeometry(8.6, 0.14, 1.35), branco, 0, 2.2, 1.1);                                    // asa alta
+  add(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 10), escuro, 0, 0.22, -2.4, 0, 0, Math.PI / 2);     // bequilha
+  add(new THREE.BoxGeometry(0.1, 1.5, 1.1), branco, 0, 2.1, -2.5, 0.25);                               // leme
+  add(new THREE.BoxGeometry(0.11, 0.5, 0.6), terracota, 0, 2.55, -2.75, 0.25);
+  add(new THREE.BoxGeometry(2.8, 0.08, 0.75), branco, 0, 1.6, -2.6);                                   // profundor (onde a Lia pousa)
+  aviao.userData.helice = helice;
+  return aviao;
+}
+const aviao = criarAviao(); aviao.rotation.y = Math.PI; aviao.position.set(0, Y_AVIAO, Z_AVIAO); cena.add(aviao);   // de bico para longe: a Lia vê a cauda
+const helice = aviao.userData.helice;
+let aviaoX = 0;
+const a0 = new THREE.Vector3();   // onde o avião estava quando começou a descer para pousar
+
+// ---------- A aldeia no fim: pista de terra, ocas em volta, faixa de boas-vindas e crianças acenando ----------
+const aldeia = new THREE.Group(); aldeia.visible = false; cena.add(aldeia);
+const criancas = [];
+{
+  const geoOca = oca();
+  [[-11, -14], [-13.5, -3], [-11.5, 8], [11, -16], [13.5, -5], [12, 7], [-8.5, -25], [8.5, -26]].forEach(([x, z]) => {
+    const m = new THREE.Mesh(geoOca, MAT_VERTICE); m.position.set(x, NIVEL_CHAO, z); m.rotation.y = Math.atan2(-x, 0); m.scale.setScalar(1.1); aldeia.add(m);
+  });
+  const t = new THREE.Mesh(tapiri(), MAT_VERTICE); t.position.set(-7.5, NIVEL_CHAO, 2); t.rotation.y = 1.2; aldeia.add(t);
+  const f = new THREE.Mesh(fogueira(), MAT_VERTICE); f.position.set(7, NIVEL_CHAO, 1.5); aldeia.add(f);
+  // faixa "BEM-VINDA, LIA!" no fim da pista
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#F3B23E'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#984D26'; g.fillRect(0, 0, 512, 10); g.fillRect(0, 86, 512, 10);
+  g.fillStyle = '#2C5F3A'; g.font = 'bold 50px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BEM-VINDA, LIA!', 256, 50);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const faixa = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.2), new THREE.MeshBasicMaterial({ map: tex, fog: true, side: THREE.DoubleSide }));
+  faixa.position.set(0, NIVEL_CHAO + 3.2, -17); aldeia.add(faixa);
+  const matPau = toon(0x6E4A2E);
+  [-3.3, 3.3].forEach(x => peca(new THREE.CylinderGeometry(0.08, 0.1, 3.9, 6), matPau, x, NIVEL_CHAO + 1.95, -17.05, 1, 1, 1, aldeia));
+  // crianças: corpo simples, braços para cima acenando
+  const pele = toon(0x9A5F38), cabelo = toon(0x1E1A18), short = toon(0x3A4A5A);
+  const geoPerna = new THREE.CylinderGeometry(0.065, 0.06, 0.5, 6), geoBraco = new THREE.CylinderGeometry(0.05, 0.045, 0.42, 6); geoBraco.translate(0, -0.21, 0);
+  const geoCorpo = new THREE.CylinderGeometry(0.16, 0.19, 0.45, 10), geoShort = new THREE.CylinderGeometry(0.17, 0.2, 0.22, 10);
+  const geoCabeca = new THREE.SphereGeometry(0.2, 12, 10), geoCabelo = new THREE.SphereGeometry(0.215, 12, 8, 0, Math.PI * 2, 0, 1.7);
+  const camisas = [0xE8473A, 0xF3B23E, 0x3E86C8, 0xFFFFFF, 0x3E8C4E, 0xF7A6C4, 0xE8473A, 0x3E86C8, 0xF3B23E];
+  const lugares = [[-3, -5], [-4.2, -7.5], [-3.4, -10], [-5.2, -4.5], [3.1, -6], [4.4, -8.5], [3.3, -11], [5.4, -5], [-6.2, 1]];
+  lugares.forEach(([x, z], i) => {
+    const k = new THREE.Group(); k.position.set(x, NIVEL_CHAO, z); k.scale.setScalar(1.3 + Math.random() * 0.25);
+    k.rotation.y = Math.atan2(-x * 0.3, 1);
+    [-0.1, 0.1].forEach(px => peca(geoPerna, pele, px, 0.25, 0, 1, 1, 1, k));
+    peca(geoShort, short, 0, 0.56, 0, 1, 1, 1, k);
+    peca(geoCorpo, toon(camisas[i % camisas.length]), 0, 0.88, 0, 1, 1, 1, k);
+    peca(geoCabeca, pele, 0, 1.3, 0, 1, 1, 1, k);
+    peca(geoCabelo, cabelo, 0, 1.33, -0.015, 1, 1, 1, k);
+    const bracos = [-1, 1].map(l => { const b = new THREE.Group(); b.position.set(l * 0.2, 1.06, 0); k.add(b); peca(geoBraco, pele, 0, 0, 0, 1, 1, 1, b); return b; });
+    k.userData = { bracos, fase: Math.random() * 6.28, pulo: Math.random() < 0.6 };
+    aldeia.add(k); criancas.push(k);
+  });
+}
+
+// ---------- Rastro de vento do avião: riscos brancos que descem até a altura da Lia ----------
+const geoRisco = new THREE.BoxGeometry(0.035, 0.035, 1.6);
+const matRisco = new THREE.MeshBasicMaterial({ color: 0xEAF6FF, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
+const riscos = [];
+for (let i = 0; i < 80; i++) { const r = new THREE.Mesh(geoRisco, matRisco); r.visible = false; cena.add(r); riscos.push(r); }
+let proximoRisco = 0, indiceRisco = 0;
+// por onde o vento passa: vai e vem devagar pelos lados e pela altura
+function faixaVento(t){
+  return { x: Math.sin(t * 0.33) * LIM_X * 0.62 + Math.sin(t * 0.71 + 1) * LIM_X * 0.15,
+           y: (LIM_Y_MIN + LIM_Y_MAX) / 2 + Math.sin(t * 0.27 + 2) * (LIM_Y_MAX - LIM_Y_MIN) * 0.32 };
+}
+// ---------- Etapa 6: brilho suave (só no computador) ----------
+let composer = null;
+if (!CELULAR) {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(cena, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.2, 0.5, 0.92));
+  composer.addPass(new OutputPass());
+}
+
+// ---------- Obstáculos e frutas ----------
+// Moeda: disco dourado com borda e um centro em relevo
+const geoMoeda = (() => {
+  const disco = new THREE.CylinderGeometry(0.34, 0.34, 0.06, 28); disco.rotateX(Math.PI / 2);
+  const borda = new THREE.TorusGeometry(0.33, 0.045, 8, 28);
+  const centro = new THREE.CylinderGeometry(0.17, 0.17, 0.1, 6); centro.rotateX(Math.PI / 2);
+  return BufferGeometryUtils.mergeGeometries([disco, borda, centro].map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+})();
+// Moeda de ouro: metal polido que reflete um ambiente de luz (brilha ao girar), com um leve brilho próprio
+const ambienteBrilho = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const matMoeda = new THREE.MeshStandardMaterial({ color: 0xFFD24A, metalness: 1, roughness: 0.12, envMap: ambienteBrilho, envMapIntensity: 2.2, emissive: 0xC88400, emissiveIntensity: 0.6 });
+// estrelinha de brilho que pisca em cada moeda
+const texBrilho = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32); grad.addColorStop(0, 'rgba(255,255,240,1)'); grad.addColorStop(0.25, 'rgba(255,230,150,0.6)'); grad.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.moveTo(32, 2); g.lineTo(35, 29); g.lineTo(62, 32); g.lineTo(35, 35); g.lineTo(32, 62); g.lineTo(29, 35); g.lineTo(2, 32); g.lineTo(29, 29); g.closePath(); g.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const matEstrela = new THREE.SpriteMaterial({ map: texBrilho, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+
+let obstaculos = [];
+let frutas = [];
+
+// ---------- Obstáculos do céu: nuvens de chuva, morros de pedra e castanheiras gigantes ----------
+const geoCopaObs = copaCastanheira();
+const matTronco = toon(0xA8977E), geoTroncoUni = new THREE.CylinderGeometry(0.3, 0.5, 1, 8);
+// morro de pedra: domo cinza com faixas mais escuras e musgo no alto (cor por vértice)
+const geoMorro = (() => {
+  let g = bolha(1, 0.16, 20); g = g.toNonIndexed(); g.deleteAttribute('uv');
+  const n = g.attributes.normal, pos = g.attributes.position, arr = new Float32Array(n.count * 3);
+  const clara = new THREE.Color(0x8F918A), escura = new THREE.Color(0x707369), musgo = new THREE.Color(0x4F8A3C), c = new THREE.Color();
+  for (let i = 0; i < n.count; i++) {
+    c.copy(n.getY(i) > 0.8 ? musgo : (Math.sin(pos.getY(i) * 14) > 0.35 ? escura : clara));
+    c.multiplyScalar(0.92 + Math.random() * 0.12); arr.set([c.r, c.g, c.b], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); return g;
+})();
+// nuvem de chuva: bolhas escuras formando um elipsoide de raio 1
+const geoNuvemChuva = (() => {
+  const pos = [[0, 0, 0, 0.8], [-0.55, -0.1, 0.1, 0.55], [0.55, -0.05, -0.1, 0.6], [0.1, 0.35, 0.15, 0.55], [-0.2, 0.1, -0.5, 0.5], [0.25, -0.1, 0.5, 0.5]];
+  return BufferGeometryUtils.mergeGeometries(pos.map(([x, y, z, r]) => { const b = bolha(r, 0.1, 12).translate(x, y, z); b.deleteAttribute('uv'); return b; }));
+})();
+const matNuvemChuva = comContorno(new THREE.MeshToonMaterial({ color: 0x6B7480, gradientMap: RAMPA, emissive: 0x20262E, emissiveIntensity: 0.3 }), 0.15, 0xCFE3FF);
+const matGotas = new THREE.LineBasicMaterial({ color: 0xBFD6EA, transparent: true, opacity: 0.65 });
+// pingos que caem da nuvem: colunas que se repetem a cada 1 unidade, para o movimento não ter emenda
+function linhasChuva(cx, yTopo, rx, rz){
+  const pts = [];
+  for (let i = 0; i < 34; i++) {
+    const x = cx + (Math.random() - 0.5) * 2 * rx, z = (Math.random() - 0.5) * 2 * rz, f = Math.random();
+    for (let k = 0; k < 6; k++) { const y = yTopo - k - f; pts.push(x, y, z, x - 0.03, y - 0.35, z); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  return new THREE.LineSegments(g, matGotas);
+}
+function peca(geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, pai){ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); pai.add(m); return m; }
+// a Lia (um elipsoide com as asas abertas) encosta numa esfera?
+function tocaEsfera(px, py, pz, r){
+  const dx = (px - lia.x) / (LIA_LARGURA * 0.75 + r), dy = (py - lia.y) / (LIA_ALTURA + r), dz = pz / (LIA_FUNDO * 0.6 + r);
+  return dx * dx + dy * dy + dz * dz < 1;
+}
+// a Lia (um elipsoide com as asas abertas) encosta num elipsoide de centro (cx, cy, z) e raios rx, ry, rz?
+function tocaElipse(cx, cy, z, rx, ry, rz){
+  const dx = (lia.x - cx) / (rx + LIA_LARGURA * 0.6), dy = (lia.y - cy) / (ry + LIA_ALTURA), dz = z / (rz + LIA_FUNDO * 0.6);
+  return dx * dx + dy * dy + dz * dz < 1;
+}
+
+function criarObstaculo(z){
+  const g = new THREE.Group();
+  let o;
+  const sorte = Math.random(), lado = Math.random() < 0.5 ? -1 : 1;
+  if (sorte < 0.34) {
+    // nuvem de chuva escura: atravessar molha a Lia e tira um pouco de velocidade
+    const rx = 1.6 + Math.random() * 0.5, ry = 0.95, rz = 1.8;
+    const cx = lado * (0.4 + Math.random() * (LIM_X - 0.4)), cy = LIM_Y_MIN + 1.2 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 1.8);
+    const m = new THREE.Mesh(geoNuvemChuva, matNuvemChuva); m.scale.set(rx, ry, rz); m.position.set(cx, cy, 0); m.rotation.y = Math.random() * 0.6; g.add(m);
+    const chuva = linhasChuva(cx, cy - ry * 0.5, rx * 0.75, rz * 0.7); g.add(chuva);
+    o = { tipo: 'nuvem', meia: rz, colide: () => tocaElipse(cx, cy, g.position.z, rx * 0.85, ry * 0.8, rz * 0.8),
+          animar: () => { chuva.position.y = -((tempo * 7) % 1); } };
+  } else if (sorte < 0.67) {
+    // morro de pedra da serra subindo do meio da mata: por cima ou pelo lado
+    const rx = 2.3 + Math.random() * 0.8, rz = 2.6, topo = LIM_Y_MIN + 0.3 + Math.random() * 2.0;
+    const cx = lado * (LIM_X * 0.45 + Math.random() * LIM_X * 0.55), ry = topo - NIVEL_CHAO;
+    const m = new THREE.Mesh(geoMorro, MAT_VERTICE); m.scale.set(rx, ry, rz); m.position.set(cx, NIVEL_CHAO, 0); m.rotation.y = Math.random() * 6.28; g.add(m);
+    o = { tipo: 'morro', meia: rz, colide: () => tocaElipse(cx, NIVEL_CHAO, g.position.z, rx * 0.9, ry * 0.97, rz * 0.85) };
+  } else {
+    // castanheira gigante: a copa larga sobe até a altura da Lia
+    const cx = lado * (0.9 + Math.random() * (LIM_X - 0.9)), cy = LIM_Y_MIN + 0.4 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 2.6);
+    const m = new THREE.Mesh(geoCopaObs, MAT_VERTICE); m.position.set(cx, cy, 0); m.rotation.y = Math.random() * 6.28; g.add(m);
+    const base = Y_COPA - 1.2, alt = cy - 0.5 - base;
+    peca(geoTroncoUni, matTronco, cx, base + alt / 2, 0, 1, alt, 1, g);
+    o = { tipo: 'castanheira', meia: 1.7, colide: () => tocaElipse(cx, cy, g.position.z, 1.75, 0.7, 1.5)
+          || (Math.abs(lia.x - cx) < 0.4 + LIA_LARGURA * 0.6 && lia.y < cy && Math.abs(g.position.z) < 0.5 + LIA_FUNDO * 0.6) };
+  }
+  g.position.z = z; cena.add(g);
+  o.g = g; o.contado = false; obstaculos.push(o);
+  if (Math.random() < 0.85) criarPacotes(z + ESPACO / 2);
+}
+
+// ---------- Pacotes da missão que caíram do avião: remédio, caderno e Bíblia ----------
+function caixa(w, h, d, cor, x = 0, y = 0, z = 0){ return parte(new THREE.BoxGeometry(w, h, d), cor, M(x, y, z)); }
+function livro(capa, folhas, lombada, enfeite){
+  const p = [caixa(0.5, 0.64, 0.03, capa, 0, 0, 0.065), caixa(0.5, 0.64, 0.03, capa, 0, 0, -0.065), caixa(0.47, 0.6, 0.1, folhas, 0.01, 0, 0), caixa(0.05, 0.64, 0.16, lombada, -0.25, 0, 0)];
+  [0.085, -0.085].forEach(z => {
+    if (enfeite === 'cruz') p.push(caixa(0.05, 0.28, 0.012, 0xF3C24E, 0.03, 0.03, z), caixa(0.19, 0.05, 0.012, 0xF3C24E, 0.03, 0.09, z));
+    else p.push(caixa(0.28, 0.12, 0.012, 0xFFFFFF, 0.03, 0.12, z), caixa(0.28, 0.03, 0.014, 0xF3B23E, 0.03, 0.12, z));
+  });
+  return juntar(p);
+}
+const GEO_PACOTE = {
+  remedio: juntar([
+    caixa(0.56, 0.44, 0.4, 0xF7F5EF), caixa(0.22, 0.06, 0.08, 0x8E9499, 0, 0.25, 0),
+    ...[0.205, -0.205].flatMap(z => [caixa(0.3, 0.09, 0.02, 0xE23B32, 0, 0, z), caixa(0.09, 0.3, 0.02, 0xE23B32, 0, 0, z)]),
+    ...[0.285, -0.285].flatMap(x => [caixa(0.02, 0.09, 0.26, 0xE23B32, x, 0, 0), caixa(0.02, 0.26, 0.09, 0xE23B32, x, 0, 0)])
+  ]),
+  caderno: livro(0x2A65B0, 0xFFFFFF, 0xF3B23E, 'etiqueta'),
+  biblia: livro(0x3A2418, 0xF2E6C8, 0x2A1A10, 'cruz')
+};
+const TIPOS_PACOTE = ['remedio', 'caderno', 'biblia'];
+const matPacote = toon(0xFFFFFF, { vertexColors: true, contorno: 0.4 });
+// pacotes em padrões: fila, arco, zigue-zague ou diagonal (cada grupo de um tipo só)
+function criarPacotes(zCentro){
+  const tipo = TIPOS_PACOTE[Math.floor(Math.random() * 3)];
+  const padrao = ['fila', 'arco', 'zigue', 'diagonal'][Math.floor(Math.random() * 4)];
+  const qtd = 4, passo = 2;
+  const x0 = (Math.random() * 2 - 1) * (LIM_X - 0.6);
+  const y0 = LIM_Y_MIN + 0.6 + Math.random() * (LIM_Y_MAX - LIM_Y_MIN - 1.6);
+  for (let i = 0; i < qtd; i++) {
+    const t = i / (qtd - 1);
+    let x = x0, y = y0;
+    if (padrao === 'arco') y = y0 + Math.sin(t * Math.PI) * 1.2;
+    else if (padrao === 'zigue') x = x0 + (i % 2 ? 0.9 : -0.9);
+    else if (padrao === 'diagonal') { x = x0 + (t - 0.5) * 2.4; y = y0 + (t - 0.5) * 1.2; }
+    x = Math.max(-LIM_X, Math.min(LIM_X, x)); y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, y));
+    const m = new THREE.Mesh(GEO_PACOTE[tipo], matPacote); m.scale.setScalar(1.15);
+    const estrela = new THREE.Sprite(matEstrela); estrela.position.set(0.22, 0.26, 0.15); estrela.scale.setScalar(0.5); m.add(estrela);
+    m.userData.estrela = estrela; m.userData.fase = Math.random() * 6.28; m.userData.tipo = tipo;
+    m.position.set(x, y, zCentro + (i - (qtd - 1) / 2) * passo);
+    m.rotation.y = i * 0.6;
+    m.userData.pega = -1;
+    cena.add(m); frutas.push(m);
+  }
+}
+function limparMundo(){
+  obstaculos.forEach(o => cena.remove(o.g)); frutas.forEach(f => cena.remove(f));
+  obstaculos = []; frutas = [];
+}
+
+// ---------- A Lia ----------
+const liaRaiz = new THREE.Group();
+const liaInclina = new THREE.Group();
+liaRaiz.add(liaInclina); cena.add(liaRaiz);
+let modeloPronto = false;
+
+const OSSOS = {
+  // asa esquerda (x negativo) e direita: ombro, antebraço, mão
+  asaE: 'Bone_015', antE: 'Bone_014', maoE: 'Bone_013',
+  asaD: 'Bone_019', antD: 'Bone_018', maoD: 'Bone_017',
+  // raízes das 5 penas grandes de cada ponta de asa
+  penaE1: 'Bone_025', penaE2: 'Bone_028', penaE3: 'Bone_031', penaE4: 'Bone_034', penaE5: 'Bone_036',
+  penaD1: 'Bone_039', penaD2: 'Bone_042', penaD3: 'Bone_045', penaD4: 'Bone_048', penaD5: 'Bone_050',
+  cauda1: 'Bone_006', cauda2: 'Bone_005',
+  coxaE: 'Bone_009', joelhoE: 'Bone_008', coxaD: 'Bone_012', joelhoD: 'Bone_011',
+  pescoco: 'Bone_022', cabeca: 'Bone_021', peito: 'Bone_001'
+};
+const ossos = {};
+let temRig = false;
+function prepararOssos(modelo){
+  modelo.updateMatrixWorld(true);   // ainda sem giro: "mundo" aqui = espaço do próprio modelo
+  const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+  for (const chave in OSSOS) {
+    const osso = modelo.getObjectByName(OSSOS[chave]); if (!osso) continue;
+    const qw = new THREE.Quaternion(); osso.getWorldQuaternion(qw); const inv = qw.clone().invert();
+    ossos[chave] = { osso, repouso: osso.quaternion.clone(), eixoZ: Z.clone().applyQuaternion(inv), eixoX: X.clone().applyQuaternion(inv), eixoY: Y.clone().applyQuaternion(inv) };
+  }
+  temRig = !!(ossos.asaE && ossos.asaD);
+}
+const qTmp = new THREE.Quaternion();
+// Gira um osso a partir da pose de repouso: "z" sobe e desce a asa, "x" gira para frente e para trás
+function pose(chave, z, x, y){
+  const o = ossos[chave]; if (!o) return;
+  o.osso.quaternion.copy(o.repouso);
+  if (y) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoY, y));   // "y" vira para os lados
+  if (z) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoZ, z));
+  if (x) o.osso.quaternion.multiply(qTmp.setFromAxisAngle(o.eixoX, x));
+}
+// Batida de asas: o ombro sobe e desce, antebraço, mão e penas vêm atrasados (dá a sensação de pena flexível)
+let faseAsa = 0;
+function animarAsas(dt, esforco, modo, cabeca, virar){
+  virar = virar || 0;
+  if (!temRig) return;
+  let base, amp, vel;
+  if (modo === 'fim') { base = -0.5; amp = 0.04; vel = 2; }          // asas caídas
+  else if (modo === 'inicio') { base = 0.1; amp = 0.45; vel = 6; }   // batendo calma
+  else { base = 0.08 + esforco * 0.05; amp = 0.22 + esforco * 0.5; vel = 7 + esforco * 9; }
+  faseAsa += vel * dt;
+  const a = base + Math.sin(faseAsa) * amp;
+  const b = Math.sin(faseAsa - 0.7) * amp * 0.45;
+  const c = Math.sin(faseAsa - 1.2) * amp * 0.35;
+  const p = Math.sin(faseAsa - 1.6) * amp * 0.18;
+  pose('asaE', -a, 0); pose('asaD', a, 0);
+  pose('antE', -b, 0); pose('antD', b, 0);
+  pose('maoE', -c, 0); pose('maoD', c, 0);
+  for (let i = 1; i <= 5; i++) { pose('penaE' + i, -p * (0.6 + i * 0.1), 0); pose('penaD' + i, p * (0.6 + i * 0.1), 0); }
+  const pernas = modo === 'fim' ? 0.3 : 1.1;
+  pose('coxaE', 0, pernas); pose('coxaD', 0, pernas);
+  pose('joelhoE', 0, pernas * 0.65); pose('joelhoD', 0, pernas * 0.65);
+  pose('cauda1', 0, Math.sin(faseAsa * 0.5) * 0.08 - esforco * 0.1);
+  pose('cauda2', 0, Math.sin(faseAsa * 0.5 - 0.6) * 0.06);
+  // a cabeça vira para o lado da curva: o pescoço gira um pouco e a cabeça completa o giro (mostra o rosto de perfil, com o bico)
+  pose('pescoco', 0, cabeca * 0.6, virar * 0.8);
+  pose('cabeca', 0, cabeca * 0.4, virar * 0.3);
+  pose('peito', 0, Math.sin(faseAsa) * amp * 0.05, virar * 0.3);
+}
+
+new GLTFLoader().load('modelos/lia-asas.glb', (gltf) => {
+  const modelo = gltf.scene;
+  prepararOssos(modelo);
+  modelo.rotation.y = Math.PI;       // o modelo olha para +Z; giramos para olhar para dentro da tela (-Z)
+  const caixa = new THREE.Box3().setFromObject(modelo);
+  modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
+  modelo.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const antigo = o.material;   // troca o material realista por um de desenho, mantendo a textura da Lia
+    o.material = comContorno(new THREE.MeshToonMaterial({ map: antigo.map, normalMap: antigo.normalMap, gradientMap: RAMPA_LIA, side: THREE.DoubleSide }), 0.22, 0xFFE2B0);
+    if (o.material.normalMap) o.material.normalScale.set(0.6, 0.6);
+  });
+  const embrulho = new THREE.Group(); embrulho.add(modelo);
+  embrulho.rotation.x = -0.35;       // corpo inclinado para frente, em pose de voo
+  embrulho.scale.setScalar(0.8);
+  liaInclina.add(embrulho);
+  modeloPronto = true; btnJogar.disabled = false; btnJogar.textContent = 'Jogar';
+}, undefined, () => { btnJogar.textContent = 'Não consegui carregar a Lia'; });
+// ---------- Sons: música da floresta, moeda e batida ----------
+// Web Audio: toca sem atraso e várias moedas seguidas. Só liga depois de um toque (regra dos navegadores).
+const audio = { ctx: null, geral: null, musicaGanho: null, moeda: null, musica: null, fonte: null, mudo: false };
+try { audio.mudo = localStorage.getItem('lia-som') === 'mudo'; } catch (e) {}
+const baixar = (url) => fetch(url).then(r => r.arrayBuffer()).catch(() => null);
+const brutoMoeda = baixar('sons/moeda-brilho.m4a'), brutoMusica = baixar('sons/musica-floresta.m4a');
+const btnSom = document.getElementById('btn-som');
+function mostrarSom(){ btnSom.setAttribute('aria-pressed', audio.mudo); btnSom.setAttribute('aria-label', audio.mudo ? 'Ligar o som' : 'Desligar o som'); }
+mostrarSom();
+function decodificar(bruto){ return bruto.then(b => b && new Promise((ok, erro) => audio.ctx.decodeAudioData(b.slice(0), ok, erro))).catch(() => null); }
+function ligarSom(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  if (!audio.ctx) {
+    audio.ctx = new AC();
+    audio.geral = audio.ctx.createGain(); audio.geral.gain.value = audio.mudo ? 0 : 1; audio.geral.connect(audio.ctx.destination);
+    audio.musicaGanho = audio.ctx.createGain(); audio.musicaGanho.gain.value = 0.45; audio.musicaGanho.connect(audio.geral);
+    decodificar(brutoMoeda).then(b => audio.moeda = b);
+    decodificar(brutoMusica).then(b => { audio.musica = b; tocarMusica(); });
+  }
+  if (audio.ctx.state === 'suspended') audio.ctx.resume();
+  tocarMusica();
+}
+function tocarMusica(){
+  if (!audio.ctx || !audio.musica || audio.fonte) return;
+  const f = audio.ctx.createBufferSource(); f.buffer = audio.musica; f.loop = true; f.connect(audio.musicaGanho); f.start(); audio.fonte = f;
+}
+function volumeMusica(v, segundos = 0.6){
+  if (!audio.ctx) return; const g = audio.musicaGanho.gain, t = audio.ctx.currentTime;
+  g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + segundos);
+}
+function somMoeda(){
+  if (!audio.ctx || !audio.moeda || audio.mudo) return;
+  const f = audio.ctx.createBufferSource(); f.buffer = audio.moeda; f.playbackRate.value = 0.96 + Math.random() * 0.1;
+  // só o começo do brilho (0,25 s), sumindo no fim para não cortar seco
+  const t = audio.ctx.currentTime, dur = 0.25;
+  const g = audio.ctx.createGain(); g.gain.setValueAtTime(0.15, t); g.gain.setValueAtTime(0.15, t + dur * 0.4); g.gain.linearRampToValueAtTime(0, t + dur);
+  f.connect(g); g.connect(audio.geral); f.start(t, 0, dur + 0.02);
+}
+// Batida: um "tum" grave com um estalo de madeira, feito na hora (sem arquivo)
+function somBatida(){
+  if (!audio.ctx || audio.mudo) return;
+  const c = audio.ctx, t = c.currentTime;
+  const o = c.createOscillator(), go = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.28);
+  go.gain.setValueAtTime(0.4, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+  o.connect(go); go.connect(audio.geral); o.start(t); o.stop(t + 0.34);
+  const n = c.createBuffer(1, Math.floor(c.sampleRate * 0.12), c.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const ruido = c.createBufferSource(); ruido.buffer = n;
+  const filtro = c.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 1400;
+  const gr = c.createGain(); gr.gain.value = 0.22;
+  ruido.connect(filtro); filtro.connect(gr); gr.connect(audio.geral); ruido.start(t);
+}
+btnSom.addEventListener('pointerdown', (e) => e.stopPropagation());
+btnSom.addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.mudo = !audio.mudo; mostrarSom();
+  try { localStorage.setItem('lia-som', audio.mudo ? 'mudo' : 'ligado'); } catch (er) {}
+  ligarSom();
+  if (audio.geral) { const g = audio.geral.gain, t = audio.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(audio.mudo ? 0 : 1, t + 0.25); }   // some e volta suave
+});
+// aba escondida: pausa o som; voltou: continua
+document.addEventListener('visibilitychange', () => {
+  if (!audio.ctx) return;
+  if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume();
+});
+// Chuva: um "chuá" de ruído filtrado, feito na hora (sem arquivo)
+function somChuva(){
+  if (!audio.ctx || audio.mudo) return;
+  const c = audio.ctx, t = c.currentTime, dur = 0.6;
+  const n = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate), d = n.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.5) * Math.min(1, i / (c.sampleRate * 0.03));
+  const f = c.createBufferSource(); f.buffer = n;
+  const filtro = c.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = 2600; filtro.Q.value = 0.7;
+  const g = c.createGain(); g.gain.value = 0.25;
+  f.connect(filtro); filtro.connect(g); g.connect(audio.geral); f.start(t);
+}
+
+// ---------- Estado e controles ----------
+let estado = 'inicio';
+const lia = { x: 0, y: 0.6, vx: 0, vy: 0 };
+const alvo = { x: 0, y: 0.6 };
+const teclas = {};
+let pontos = 0, velocidade = VEL_INICIAL, tempo = 0;
+let percorrido = 0, chuvaPos = CHUVA_INICIO, velMundo = 8, tempoChegada = 0, avisoAte = 0, ventoAte = 0, bonusVento = 0, noVentoAntes = false, pousou = false;
+let remedios = 0, cadernos = 0, biblias = 0, proximoPainel = 0;
+const aviso = document.getElementById('aviso'), trilha = document.getElementById('trilha'), chipVento = document.getElementById('vento');
+const trilhaCheia = document.getElementById('trilha-cheia'), trilhaLia = document.getElementById('trilha-lia'), barraChuva = document.getElementById('barra-chuva');
+const mStatus = document.getElementById('missao-status'), mDist = document.getElementById('m-dist');
+const mRem = document.getElementById('m-rem'), mCad = document.getElementById('m-cad'), mBib = document.getElementById('m-bib');
+const chuvaTela = document.getElementById('chuva-tela'), molhado = document.getElementById('molhado');
+// pingos desenhados num quadrado que se repete sem emenda, para a camada de chuva sobre a tela
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(225,238,255,.55)'; g.lineWidth = 1.3; g.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const x = Math.random() * 128, y = Math.random() * 128, len = 10 + Math.random() * 12;
+    for (const dx of [-128, 0, 128]) for (const dy of [-128, 0, 128]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx - len * 0.25, y + dy + len); g.stroke(); }
+  }
+  chuvaTela.style.backgroundImage = 'url(' + c.toDataURL() + '), linear-gradient(rgba(50,65,80,.35), rgba(50,65,80,.2))';
+}
+function contarPacote(tipo){ if (tipo === 'remedio') remedios++; else if (tipo === 'caderno') cadernos++; else biblias++; }
+// Atualiza o painel da missão 10 vezes por segundo
+function atualizarPainel(){
+  mDist.textContent = Math.ceil(Math.max(0, DIST_ALDEIA - percorrido)).toLocaleString('pt-BR') + ' m';
+  mRem.textContent = remedios; mCad.textContent = cadernos; mBib.textContent = biblias;
+  const folga = percorrido - chuvaPos;   // metros entre a Lia e a chuva
+  const tipo = folga > 130 ? '' : folga > 60 ? 'apertado' : 'atrasado';
+  mStatus.className = 'missao-status' + (tipo ? ' ' + tipo : '');
+  mStatus.textContent = tipo === 'atrasado' ? 'Chuva chegando!' : tipo === 'apertado' ? 'Chuva perto' : 'Longe da chuva';
+}
+
+function reiniciar(){
+  limparMundo();
+  lia.x = 0; lia.y = 0.6; lia.z = 0; lia.vx = 0; lia.vy = 0; alvo.x = 0; alvo.y = 0.6; impacto = 0; penas.splice(0).forEach(pn => { cena.remove(pn); pn.material.dispose(); });
+  pontos = 0; velocidade = VEL_INICIAL; placar.textContent = '0';
+  percorrido = 0; chuvaPos = CHUVA_INICIO; remedios = 0; cadernos = 0; biblias = 0;
+  ventoAte = 0; bonusVento = 0; noVentoAntes = false; pousou = false; tempoChegada = 0;
+  liaInclina.rotation.set(0, 0, 0);
+  aldeia.visible = true; aldeia.position.z = Z_POUSO - DIST_ALDEIA;
+  aviao.position.set(aviaoX, Y_AVIAO, Z_AVIAO); aviao.rotation.set(0, Math.PI, 0);
+  chuvaTela.style.opacity = 0;
+  for (let i = 0; i < 5; i++) criarObstaculo(-24 - i * ESPACO);
+}
+
+function comecar(){
+  if (!modeloPronto || !liberada) return;
+  ligarSom(); volumeMusica(0.45);
+  reiniciar(); estado = 'jogando'; atualizarPainel();
+  chipVento.textContent = 'Siga o vento do avião'; chipVento.classList.remove('forte');
+  telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false; chipVento.hidden = false; trilha.hidden = false;
+  const r = palco.getBoundingClientRect();
+  if (r.top < 60 || r.bottom > window.innerHeight) palco.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// Dedo ou mouse: o ponto na tela vira o alvo da Lia
+function apontar(e){
+  if (estado !== 'jogando') return;
+  const r = palco.getBoundingClientRect();
+  const nx = (e.clientX - r.left) / r.width * 2 - 1;
+  const ny = 1 - (e.clientY - r.top) / r.height * 2;
+  alvo.x = Math.max(-LIM_X, Math.min(LIM_X, nx * LIM_X * 1.15));
+  alvo.y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, LIM_Y_MIN + (ny + 1) / 2 * (LIM_Y_MAX - LIM_Y_MIN) * 1.1));
+}
+palco.addEventListener('pointermove', apontar);
+palco.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; apontar(e); });
+
+const mapa = { ArrowLeft: 'e', KeyA: 'e', ArrowRight: 'd', KeyD: 'd', ArrowUp: 'c', KeyW: 'c', ArrowDown: 'b', KeyS: 'b' };
+document.addEventListener('keydown', (e) => {
+  if (mapa[e.code]) { teclas[mapa[e.code]] = true; e.preventDefault(); }
+  if ((e.code === 'Space' || e.code === 'Enter') && estado !== 'jogando' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); comecar(); }
+});
+document.addEventListener('keyup', (e) => { if (mapa[e.code]) teclas[mapa[e.code]] = false; });
+btnJogar.addEventListener('click', comecar);
+document.getElementById('btn-denovo').addEventListener('click', comecar);
+const falas = {
+  nuvem: ['Brrr! Banho de nuvem!', 'Molhei as penas!', 'Atchim! Nuvem gelada!'],
+  morro: ['Opa! Essa serra é dura!', 'Ai! Pedra da serra!', 'Mais alto, Lia, mais alto!'],
+  castanheira: ['Eita! Castanheira gigante!', 'Desculpa, castanheira!', 'Quase peguei uma castanha... com a cabeça!']
+};
+let impacto = 0, empurrao = 0, lado = 0;
+const penas = [];
+// Penas desenhadas num canvas: haste no meio, barbas dos dois lados, ponta arredondada e cores da arara
+function texturaPena(cores){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 256, 0, 0);
+  cores.forEach((cor, i) => grad.addColorStop(i / (cores.length - 1), cor));
+  g.beginPath(); g.moveTo(32, 250);
+  g.bezierCurveTo(10, 200, 4, 90, 26, 12); g.quadraticCurveTo(32, 2, 38, 12);
+  g.bezierCurveTo(60, 90, 54, 200, 32, 250); g.closePath();
+  g.fillStyle = grad; g.fill();
+  g.save(); g.clip();
+  for (let y = 20; y < 240; y += 3) {
+    g.strokeStyle = 'rgba(0,0,0,' + (0.10 + Math.random() * 0.08) + ')'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(32, y); g.lineTo(2, y - 14); g.stroke();
+    g.beginPath(); g.moveTo(32, y); g.lineTo(62, y - 14); g.stroke();
+    if (Math.random() < 0.08) { g.clearRect(Math.random() < 0.5 ? 4 : 40, y - 6, 18, 3); }
+  }
+  g.restore();
+  g.strokeStyle = 'rgba(255,245,225,0.9)'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(32, 254); g.quadraticCurveTo(31, 130, 32, 10); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(32 + (Math.random() - 0.5) * 18, 232 + Math.random() * 18, 2 + Math.random() * 2, 0, 6.28); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const TEX_PENAS = [
+  texturaPena(['#B8221D', '#D8322B', '#E8473A']),
+  texturaPena(['#C42A22', '#E1402F', '#F3B23E', '#F7C64C']),
+  texturaPena(['#1C4F98', '#2A65B0', '#3E86C8']),
+  texturaPena(['#2E7F45', '#F3B23E', '#2A65B0']),
+];
+const geoPena = (() => { const g = new THREE.PlaneGeometry(0.16, 0.6, 1, 6); const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); pos.setZ(i, (y * y) * 0.5 + Math.abs(pos.getX(i)) * 0.6); }
+  g.computeVertexNormals(); return g; })();
+const geoPenugem = new THREE.PlaneGeometry(0.09, 0.09);
+const texPenugem = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,250,240,0.95)'); gr.addColorStop(1, 'rgba(255,240,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+
+function soltarPenas(qtd = CELULAR ? 18 : 28){
+  for (let i = 0; i < qtd; i++) {
+    const penugem = i >= qtd - 8;
+    const mat = penugem
+      ? new THREE.MeshBasicMaterial({ map: texPenugem, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      : new THREE.MeshLambertMaterial({ map: TEX_PENAS[i % TEX_PENAS.length], transparent: true, alphaTest: 0.08, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(penugem ? geoPenugem : geoPena, mat);
+    m.scale.setScalar(penugem ? 0.7 + Math.random() * 0.8 : 0.55 + Math.random() * 0.7);
+    m.position.set(lia.x + (Math.random() - 0.5) * 0.6, lia.y + (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4);
+    m.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+    const ang = Math.random() * Math.PI * 2, forca = (penugem ? 1.5 : 3) + Math.random() * 3;
+    m.userData = {
+      v: new THREE.Vector3(Math.cos(ang) * forca, Math.abs(Math.sin(ang)) * forca * 0.8 + 1.5, (Math.random() * 0.5 + 0.5) * forca * 0.7),
+      giro: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9),
+      fase: Math.random() * 6.28, balanco: 0.6 + Math.random() * 0.8, leve: penugem ? 0.35 : 1, vida: 0, noChao: false
+    };
+    cena.add(m); penas.push(m);
+  }
+}
+// Movimento de pena: o empurrão some rápido (resistência do ar), ela desce devagar
+// balançando de um lado para o outro como uma folha, e ao tocar o chão fica deitada e passa com a estrada
+function moverPenas(dt, andar){
+  for (let i = penas.length - 1; i >= 0; i--) {
+    const pn = penas[i], u = pn.userData; u.vida += dt;
+    if (!u.noChao) {
+      u.v.multiplyScalar(Math.max(0, 1 - dt * 3.2));
+      const queda = -0.9 * u.leve;
+      u.v.y += (queda - u.v.y) * Math.min(1, dt * 1.5);
+      const lado = Math.sin(u.vida * 3 * u.balanco + u.fase);
+      pn.position.x += (u.v.x + lado * 0.7 * u.leve) * dt;
+      pn.position.y += u.v.y * dt;
+      pn.position.z += u.v.z * dt;
+      u.giro.multiplyScalar(Math.max(0, 1 - dt * 0.8));
+      pn.rotation.x += u.giro.x * dt; pn.rotation.y += u.giro.y * dt;
+      pn.rotation.z = lado * 0.9 + u.giro.z * 0.05;
+      if (pn.position.y <= NIVEL_CHAO + 0.03) { u.noChao = true; pn.position.y = NIVEL_CHAO + 0.03; pn.rotation.set(-Math.PI / 2, 0, Math.random() * 6.28); }
+    } else {
+      pn.position.z += andar;
+    }
+    if (u.vida > 5) pn.material.opacity = Math.max(0, pn.material.opacity - dt * 0.6);
+    if (pn.material.opacity <= 0 || pn.position.z > 9) { cena.remove(pn); pn.material.dispose(); penas.splice(i, 1); }
+  }
+}
+// Batida: não acaba o jogo, mas a Lia perde velocidade (e a chuva se aproxima)
+function bater(o){
+  o.batido = true;
+  const lista = falas[o.tipo] || falas.morro; avisar(lista[Math.floor(Math.random() * lista.length)]);
+  if (o.tipo === 'nuvem') { somChuva(); velocidade = Math.max(11, velocidade * 0.82); molhar(); return; }
+  somBatida(); impacto = 0.35; soltarPenas(CELULAR ? 8 : 12);
+  velocidade = Math.max(10, velocidade * 0.75);
+  liaInclina.rotation.x -= 0.6;
+}
+let molharAte = 0;
+function molhar(){ molhado.classList.add('ativo'); molharAte = tempo + 0.7; }
+function avisar(texto){ aviso.textContent = texto; aviso.hidden = false; avisoAte = tempo + 1.6; }
+function plural(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
+function listaEntrega(){
+  const itens = [];
+  if (remedios) itens.push(plural(remedios, 'remédio', 'remédios'));
+  if (cadernos) itens.push(plural(cadernos, 'caderno', 'cadernos'));
+  if (biblias) itens.push(plural(biblias, 'Bíblia', 'Bíblias'));
+  if (!itens.length) return 'O avião chegou com a carga! Da próxima vez, pegue os pacotes que caíram no caminho.';
+  const txt = itens.length === 1 ? itens[0] : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1];
+  return 'Você levou ' + txt + ' para a aldeia!';
+}
+// Fim: chegou à aldeia (ganhou) ou a chuva alcançou a Lia
+function fimDeJogo(chegou){
+  volumeMusica(0.18, 1.2);
+  estado = chegou ? 'chegou' : 'fim'; tempoChegada = 0; pousou = false;
+  if (chegou) {
+    obstaculos.forEach(o => o.g.visible = false); frutas.forEach(f => f.visible = false); riscos.forEach(r => r.visible = false);
+    a0.copy(aviao.position); chuvaTela.style.opacity = 0;
+    try { localStorage.setItem('lia-fase2-concluida', '1'); } catch (e) {}
+  } else chuvaTela.style.opacity = 0.9;
+  placar.hidden = true; chipVento.hidden = true; trilha.hidden = true; aviso.hidden = true;
+  const folga = Math.max(0, percorrido - chuvaPos);
+  const bonus = chegou ? Math.floor(folga / 10) : 0;
+  pontos += bonus;
+  const novo = chegou && pontos > recorde; if (novo) { recorde = pontos; salvarRecorde(); }
+  const foto = document.getElementById('fim-foto');
+  foto.src = chegou ? 'img/expr-comemorando.jpg' : 'img/expr-atrapalhada.jpg';
+  foto.alt = chegou ? 'A Lia comemorando' : 'A Lia atrapalhada';
+  document.getElementById('fim-titulo').textContent = chegou ? (novo ? 'Ajuda entregue! Novo recorde!' : 'Ajuda entregue!') : 'A chuva alcançou a Lia!';
+  document.getElementById('fim-fala').textContent = chegou ? '“Chegamos! Olha quanta criança esperando a gente! Quando a gente se une, a esperança voa mais longe!”' : '“Brrr! Molhei todas as penas... Bora tentar de novo?”';
+  document.getElementById('fim-extra').textContent = chegou ? listaEntrega() : 'Faltavam ' + Math.ceil(Math.max(0, DIST_ALDEIA - percorrido)).toLocaleString('pt-BR') + ' m até a aldeia.';
+  document.getElementById('fim-bonus').textContent = chegou ? 'Folga da chuva: +' + bonus + ' pontos' : 'Dica: voe dentro do vento do avião para ir mais rápido.';
+  document.getElementById('fim-pontos').textContent = pontos;
+  document.getElementById('fim-recorde').textContent = recorde;
+  setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, chegou ? 4300 : 1200);
+}
+function ganhar(q){ pontos += q; placar.textContent = pontos; }
+
+// O avião voa à frente, seguindo a faixa de vento, inclinando nas curvas
+function voarAviao(dt){
+  const fv = faixaVento(tempo), antes = aviaoX;
+  aviaoX += (fv.x - aviaoX) * Math.min(1, dt * 3);
+  aviao.position.set(aviaoX, Y_AVIAO + Math.sin(tempo * 1.3) * 0.15, Z_AVIAO);
+  const incl = Math.max(-0.5, Math.min(0.5, (aviaoX - antes) / dt * 0.25));
+  aviao.rotation.z += (incl - aviao.rotation.z) * Math.min(1, dt * 3);
+}
+// Riscos de vento: nascem na cauda do avião, descem até a faixa e passam pela Lia
+function moverRiscos(dt, andar){
+  const ativo = estado === 'jogando' || estado === 'inicio';
+  if (ativo && tempo > proximoRisco) {
+    proximoRisco = tempo + 0.04;
+    const r = riscos[indiceRisco++ % riscos.length], fv = faixaVento(tempo);
+    const a = Math.random() * 6.28, raio = Math.sqrt(Math.random()) * 0.4;
+    r.userData = { ly: fv.y + Math.sin(a) * raio, y0: aviao.position.y + 1.45, d: 0 };
+    r.position.set(aviaoX + Math.cos(a) * raio, r.userData.y0, Z_AVIAO + 3); r.visible = true;
+  }
+  for (const r of riscos) {
+    if (!r.visible) continue;
+    const passo = andar * 1.4 + dt * 10; r.position.z += passo; r.userData.d += passo;
+    const k = Math.min(1, r.userData.d / 14);
+    r.position.y = r.userData.y0 + (r.userData.ly - r.userData.y0) * (1 - (1 - k) * (1 - k));
+    if (r.position.z > 8) r.visible = false;
+    else if (estado === 'jogando' && Math.abs(r.position.z) < 1.3 && Math.hypot(r.position.x - lia.x, r.position.y - lia.y) < 0.85) ventoAte = tempo + 0.25;
+  }
+}
+// Crianças da aldeia acenando e pulando
+function animarCriancas(){
+  for (const k of criancas) {
+    const u = k.userData, onda = Math.sin(tempo * 9 + u.fase) * 0.4;
+    u.bracos[0].rotation.z = -2.7 + onda; u.bracos[1].rotation.z = 2.7 + onda;
+    if (u.pulo) k.position.y = NIVEL_CHAO + Math.abs(Math.sin(tempo * 5 + u.fase)) * 0.2;
+  }
+}
+// Céu: fim de tarde chegando perto da aldeia; fica cinza no meio do caminho e quando a chuva se aproxima
+const corNevoaDia = new THREE.Color(COR_NEVOA), corNevoaTarde = new THREE.Color(0xE8BE98), corNevoaChuva = new THREE.Color(0x8C969C);
+const corSolDia = new THREE.Color(0xFFE2A8), corSolTarde = new THREE.Color(0xFFAE6A);
+const solTarde = new THREE.Vector3(-0.3, 0.1, -1).normalize();
+let tardeSuave = 0, nubladoSuave = 0;
+function moverCeu(dt){
+  const prog = estado === 'inicio' ? 0 : Math.min(1, percorrido / DIST_ALDEIA);
+  const s = Math.min(1, Math.max(0, (prog - 0.45) / 0.55)), tarde = s * s * (3 - 2 * s);
+  let nublado = Math.pow(Math.sin(prog * Math.PI), 2) * 0.3;
+  if (estado === 'jogando') nublado = Math.max(nublado, (1 - Math.min(1, (percorrido - chuvaPos) / 160)) * 0.6);
+  if (estado === 'fim') nublado = 0.65;
+  if (estado === 'chegou') nublado = 0;
+  const k = Math.min(1, dt * 1.5);
+  tardeSuave += (tarde - tardeSuave) * k; nubladoSuave += (nublado - nubladoSuave) * k;
+  const u = ceu.material.uniforms;
+  u.uTarde.value = tardeSuave; u.uNublado.value = nubladoSuave;
+  u.uSol.value.copy(DIR_SOL).lerp(solTarde, tardeSuave).normalize();
+  cena.fog.color.copy(corNevoaDia).lerp(corNevoaTarde, tardeSuave).lerp(corNevoaChuva, nubladoSuave * 0.8);
+  sol.color.copy(corSolDia).lerp(corSolTarde, tardeSuave);
+  sol.intensity = 2.9 * (1 - nubladoSuave * 0.45);
+}
+
+// ---------- Atualizar ----------
+const olhar = new THREE.Vector3(0, -1, -12), vOlhar = new THREE.Vector3();
+let camZBase = 7.2;
+function atualizar(dt){
+  tempo += dt;
+  // o mundo anda na velocidade da Lia; ao chegar, freia até parar na pista
+  const alvoVel = estado === 'jogando' ? velocidade : estado === 'inicio' ? 8 : 0;
+  velMundo = estado === 'chegou' || estado === 'fim' ? velMundo * Math.exp(-dt * 3) : alvoVel;
+  const andar = velMundo * dt;
+  distancia += andar;
+  if (aldeia.visible) aldeia.position.z += andar;
+  const az = aldeia.visible ? aldeia.position.z : 1e5;
+  decoracao.forEach(d => { d.obj.position.z += andar * d.fator; reciclar(d.obj, d.comp); if (d.baixa) d.obj.visible = Math.abs(d.obj.position.z - az) > 48; });
+  uniformesChao.uTempo.value = tempo; uniformesChao.uRolagem.value = distancia; uniformesChao.uAldeia.value = az;
+  if (!aviso.hidden && tempo > avisoAte) aviso.hidden = true;
+  if (molharAte && tempo > molharAte) { molhado.classList.remove('ativo'); molharAte = 0; }
+  moverFloresta(andar);
+  moverCeu(dt);
+  if (estado !== 'chegou') voarAviao(dt);
+  helice.rotation.z += dt * (estado === 'chegou' ? 40 * Math.max(0.12, 1 - tempoChegada / 5) : 40);
+  moverRiscos(dt, andar);
+  if (aldeia.visible && az > -160) animarCriancas();
+
+  if (estado === 'jogando') {
+    // teclado empurra o alvo
+    const passo = 5.5 * dt;
+    if (teclas.e) alvo.x -= passo; if (teclas.d) alvo.x += passo;
+    if (teclas.c) alvo.y += passo; if (teclas.b) alvo.y -= passo;
+    alvo.x = Math.max(-LIM_X, Math.min(LIM_X, alvo.x));
+    alvo.y = Math.max(LIM_Y_MIN, Math.min(LIM_Y_MAX, alvo.y));
+    const nx = lia.x + (alvo.x - lia.x) * Math.min(1, dt * 8);
+    const ny = lia.y + (alvo.y - lia.y) * Math.min(1, dt * 8);
+    lia.vx = (nx - lia.x) / dt; lia.vy = (ny - lia.y) / dt; lia.x = nx; lia.y = ny;
+
+    for (const o of obstaculos) {
+      o.g.position.z += andar;
+      const z = o.g.position.z;
+      if (o.animar) o.animar(dt);
+      if (!o.batido && z > -(o.meia + LIA_FUNDO) && z < o.meia + 0.35 && o.colide()) bater(o);
+      if (!o.contado && z > 1) { o.contado = true; ganhar(1); }
+    }
+    for (const f of frutas) {
+      f.position.z += andar; f.rotation.y += dt * 2.5; f.rotation.x = Math.sin(tempo * 2 + f.userData.fase) * 0.25;
+      if (f.userData.estrela) { const pisca = Math.max(0, Math.sin(tempo * 4 + f.userData.fase)); f.userData.estrela.scale.setScalar(0.2 + pisca * pisca * 0.8); }
+      if (f.userData.pega >= 0) {          // pacote pego: sobe girando e some
+        f.userData.pega += dt;
+        f.position.y += dt * 3; f.rotation.y += dt * 18; f.scale.setScalar(Math.max(0.01, 1.15 - f.userData.pega * 3.5));
+        if (f.userData.pega > 0.33) f.visible = false;
+      } else if (Math.abs(f.position.z) < 0.8 && Math.hypot(f.position.x - lia.x, f.position.y - lia.y) < RAIO_LIA + 0.42) { f.userData.pega = 0; ganhar(2); contarPacote(f.userData.tipo); somMoeda(); }
+    }
+    const fundo = obstaculos.reduce((m, o) => Math.min(m, o.g.position.z), 0);
+    // nenhum obstáculo em cima da aldeia
+    if (fundo > DIST_SPAWN + ESPACO && fundo - ESPACO > aldeia.position.z + 50) criarObstaculo(fundo - ESPACO);
+    obstaculos = obstaculos.filter(o => { if (o.g.position.z > 10) { cena.remove(o.g); return false; } return true; });
+    frutas = frutas.filter(f => { if (f.position.z > 10 || !f.visible) { cena.remove(f); return false; } return true; });
+    // vento do avião: acelera além do normal e dá 1 ponto por segundo
+    const noVento = tempo < ventoAte;
+    if (noVento) { velocidade = Math.min(velocidade + 5 * dt, VEL_VENTO); bonusVento += dt; if (bonusVento >= 1) { bonusVento -= 1; ganhar(1); } }
+    else if (velocidade > VEL_MAX) velocidade = Math.max(VEL_MAX, velocidade - 3 * dt);
+    else velocidade = Math.min(velocidade + 0.6 * dt, VEL_MAX);
+    if (noVento !== noVentoAntes) { noVentoAntes = noVento; chipVento.classList.toggle('forte', noVento); chipVento.textContent = noVento ? 'Vento a favor!' : 'Siga o vento do avião'; }
+    // distância, chuva e painel
+    percorrido += andar; chuvaPos += CHUVA_VEL * dt;
+    const prog = Math.min(1, percorrido / DIST_ALDEIA) * 100;
+    trilhaCheia.style.width = prog + '%'; trilhaLia.style.left = prog + '%';
+    barraChuva.style.left = Math.max(0, chuvaPos / DIST_ALDEIA) * 100 + '%';
+    const folga = percorrido - chuvaPos;
+    chuvaTela.style.opacity = Math.max(0, Math.min(0.85, (90 - folga) / 90));
+    if (tempo > proximoPainel) { proximoPainel = tempo + 0.1; atualizarPainel(); }
+    if (aldeia.position.z > Z_POUSO - velMundo / 3) fimDeJogo(true);   // freando agora, a aldeia para embaixo do avião
+    else if (folga <= 0) fimDeJogo(false);
+  } else if (estado === 'chegou') {
+    // o avião desce e pousa na pista; a Lia vai atrás e pousa no profundor, ao lado do leme
+    tempoChegada += dt;
+    const t = tempoChegada, k = Math.min(1, t / 3.4), suave = k * k * (3 - 2 * k);
+    aviao.position.x = a0.x * (1 - suave);
+    aviao.position.y = a0.y + (NIVEL_CHAO - a0.y) * suave;
+    aviao.position.z = Z_AVIAO + (Z_POUSO - Z_AVIAO) * (1 - Math.exp(-t * 1.1));
+    aviao.rotation.z *= Math.exp(-dt * 3);
+    const px = aviao.position.x + 0.75, py = aviao.position.y + 1.64 + 0.42, pz = aviao.position.z + 2.6;
+    const kl = Math.min(1, dt * 2.4);
+    lia.z += (pz - lia.z) * kl;
+    const nx = lia.x + (px - lia.x) * kl, ny = lia.y + (py - lia.y) * kl;
+    lia.vx = (nx - lia.x) / dt; lia.vy = (ny - lia.y) / dt * 0.3; lia.x = nx; lia.y = ny;
+    if (!pousou && t > 3.2 && Math.hypot(px - lia.x, py - lia.y, pz - lia.z) < 0.3) pousou = true;
+    obstaculos.forEach(o => o.g.position.z += andar); frutas.forEach(f => f.position.z += andar);
+  } else if (estado === 'inicio') {
+    lia.x = Math.sin(tempo * 0.7) * 0.6; lia.y = 0.6 + Math.sin(tempo * 1.6) * 0.25; lia.vx = Math.cos(tempo * 0.7) * 0.4; lia.vy = 0;
+  } else {
+    // a chuva alcançou: a Lia desce devagar, molhada
+    obstaculos.forEach(o => o.g.position.z += andar); frutas.forEach(f => f.position.z += andar);
+    lia.y = Math.max(LIM_Y_MIN - 0.8, lia.y - dt * 1.2); lia.vx = 0; lia.vy = -1.5;
+  }
+
+  // Posição e inclinação: inclina para o lado da curva e para cima ou baixo
+  if (estado === 'jogando' || estado === 'inicio') lia.z = 0;
+  liaRaiz.position.set(lia.x, lia.y, lia.z || 0);
+  moverPenas(dt, andar);
+  const rolagem = Math.max(-0.7, Math.min(0.7, -lia.vx * 0.12));
+  const arfagem = Math.max(-0.4, Math.min(0.4, lia.vy * 0.06));
+  liaInclina.rotation.z += (rolagem - liaInclina.rotation.z) * Math.min(1, dt * 8);
+  liaInclina.rotation.x += (arfagem - liaInclina.rotation.x) * Math.min(1, dt * 8);
+
+  animarLia(dt);
+
+  // câmera por trás e um pouco acima, olhando para a mata lá embaixo; na chegada acompanha a Lia até a pista
+  const kc = Math.min(1, dt * 3), chegando = estado === 'chegou', cz = chegando ? (lia.z || 0) : 0;
+  camera.position.x += (lia.x * 0.55 - camera.position.x) * kc;
+  camera.position.y += ((chegando ? lia.y + 3.8 : lia.y * 0.4 + 2.4) - camera.position.y) * kc;
+  camera.position.z += (camZBase + cz - camera.position.z) * Math.min(1, dt * 2.2);
+  if (chegando) vOlhar.set(lia.x * 0.5, lia.y - 1.6, cz - 12); else vOlhar.set(lia.x * 0.35, lia.y * 0.35 - 1.2, -12);
+  olhar.lerp(vOlhar, kc); camera.lookAt(olhar);
+  if (impacto > 0) {   // tremida rápida da câmera
+    impacto = Math.max(0, impacto - dt);
+    const forca = impacto * 0.5;
+    camera.position.x += (Math.random() - 0.5) * forca; camera.position.y += (Math.random() - 0.5) * forca;
+  }
+}
+
+let virarSuave = 0, cabecaSuave = -0.2;
+function animarLia(dt){
+  const alvoVirar = estado === 'jogando' ? Math.max(-0.7, Math.min(0.7, -lia.vx * 0.4)) : Math.sin(tempo * 0.9) * 0.5;
+  virarSuave += (alvoVirar - virarSuave) * Math.min(1, dt * 6);
+  const alvoCabeca = estado === 'jogando' ? -0.2 - Math.max(-0.5, Math.min(0.5, lia.vy * 0.18)) : -0.2 + Math.sin(tempo * 2.1) * 0.05;
+  cabecaSuave += (alvoCabeca - cabecaSuave) * Math.min(1, dt * 6);
+  // no vento a Lia quase não precisa bater asa: plana
+  const esforco = Math.max(0, Math.min(1, 0.4 + lia.vy * 0.25 - (tempo < ventoAte ? 0.3 : 0)));
+  const modo = estado === 'chegou' ? (pousou ? 'fim' : 'inicio') : estado;   // ao pousar, fecha as asas
+  animarAsas(dt, estado === 'jogando' ? esforco : 0.3, modo, cabecaSuave, virarSuave);
+  liaInclina.rotation.y += (virarSuave * 0.3 - liaInclina.rotation.y) * Math.min(1, dt * 6);
+}
+
+// ---------- Tamanho ----------
+function ajustarTamanho(){
+  const w = palco.clientWidth, h = palco.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const retrato = camera.aspect < 1;
+  LIM_X = retrato ? 2.3 : 3.4;
+  LIM_Y_MAX = retrato ? 3.8 : 3.2;
+  camera.fov = retrato ? 66 : 58;
+  camZBase = retrato ? 7.2 : 5;
+  camera.updateProjectionMatrix();
+  if (composer) composer.setSize(w, h);
+}
+camera.position.set(0, 2.8, 7.2);
+new ResizeObserver(ajustarTamanho).observe(palco);
+ajustarTamanho();
+let ultimo = performance.now();
+function loop(agora){
+  let dt = (agora - ultimo) / 1000; ultimo = agora;
+  if (dt > 0.05) dt = 0.05; if (dt <= 0) dt = 0.001;
+  atualizar(dt);
+  if (composer) composer.render(); else renderer.render(cena, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+<script>
+/* No celular, Jogar abre o palco em tela cheia e trava a rolagem da página. */
+(function(){
+  const palco = document.getElementById('palco');
+  const raiz = document.documentElement;
+  const celular = matchMedia('(pointer: coarse)').matches || innerWidth <= 900;
+  // dentro do palco o dedo nunca rola a página
+  palco.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  function entrar(){
+    if (!celular || raiz.classList.contains('tela-cheia')) return;
+    raiz.classList.add('tela-cheia');
+    const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+    if (pedir) { try { const p = pedir.call(raiz, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  function sair(){
+    raiz.classList.remove('tela-cheia');
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    const fechar = document.exitFullscreen || document.webkitExitFullscreen;
+    if (fs && fechar) { try { const p = fechar.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  }
+  // o botão Voltar do Android sai da tela cheia do navegador: sai junto do modo de jogo
+  function mudou(){ if (!(document.fullscreenElement || document.webkitFullscreenElement)) raiz.classList.remove('tela-cheia'); }
+  document.addEventListener('fullscreenchange', mudou);
+  document.addEventListener('webkitfullscreenchange', mudou);
+  document.getElementById('btn-jogar').addEventListener('click', entrar);
+  document.getElementById('btn-denovo').addEventListener('click', entrar);
+  document.getElementById('btn-sair').addEventListener('click', (e) => { e.stopPropagation(); sair(); });
+  document.getElementById('btn-sair').addEventListener('pointerdown', (e) => e.stopPropagation());
+})();
+</script>
+</body>
+</html>
