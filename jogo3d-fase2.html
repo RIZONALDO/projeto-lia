@@ -1297,6 +1297,17 @@ function moverCeu(dt){
   sol.intensity = 2.9 * (1 - nubladoSuave * 0.45);
 }
 
+// Vindo direto da fase 1 (?auto): começa sozinha assim que a Lia carregar.
+// O som e a tela cheia só podem ligar com um toque, então ligam no primeiro toque no jogo.
+const AUTO = new URLSearchParams(location.search).has('auto');
+if (AUTO && liberada) {
+  btnJogar.textContent = 'Preparando a Fase 2…';
+  const espera = setInterval(() => { if (modeloPronto) { clearInterval(espera); comecar(); } }, 100);
+  history.replaceState(null, '', location.pathname);
+}
+const acordarSom = () => { if (audio.ctx && audio.ctx.state === 'suspended' && !document.hidden) audio.ctx.resume(); };
+palco.addEventListener('pointerdown', acordarSom); document.addEventListener('keydown', acordarSom);
+
 // ---------- Atualizar ----------
 const olhar = new THREE.Vector3(0, -1, -12), vOlhar = new THREE.Vector3();
 let camZBase = 7.2;
@@ -1480,6 +1491,14 @@ requestAnimationFrame(loop);
   document.addEventListener('fullscreenchange', mudou);
   document.addEventListener('webkitfullscreenchange', mudou);
   document.getElementById('btn-jogar').addEventListener('click', entrar);
+  // vindo da fase 1: já abre o jogo ocupando a tela e pede a tela cheia de verdade no primeiro toque
+  if (celular && new URLSearchParams(location.search).has('auto')) {
+    raiz.classList.add('tela-cheia');
+    palco.addEventListener('pointerdown', () => {
+      const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+      if (pedir && !(document.fullscreenElement || document.webkitFullscreenElement)) { try { const p = pedir.call(raiz, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    }, { once: true });
+  }
   document.getElementById('btn-denovo').addEventListener('click', entrar);
   document.getElementById('btn-sair').addEventListener('click', (e) => { e.stopPropagation(); sair(); });
   document.getElementById('btn-sair').addEventListener('pointerdown', (e) => e.stopPropagation());

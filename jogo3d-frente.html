@@ -138,6 +138,22 @@ html.tela-cheia .btn-som{top:60px}
 a.botao{display:inline-block; text-decoration:none}
 .botao[hidden]{display:none}
 
+/* Tela entre as fases: explica a fase 2 de um jeito simples, para crianças */
+.tela-prox{justify-content:center; gap:.5rem; overflow-y:auto; background:rgba(246,248,243,.94)}
+.tela-prox img{width:84px; height:84px; flex:none}
+.prox-topo{font-size:.85rem; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:var(--terracota)}
+.tela-prox h2{font-size:1.75rem}
+.tela-prox .prox-intro{max-width:34ch; color:var(--fg)}
+.passos{list-style:none; margin:.3rem 0 .2rem; padding:0; display:flex; flex-direction:column; gap:.45rem; width:100%; max-width:380px; text-align:left}
+.passos li{display:grid; grid-template-columns:46px 1fr; gap:.7rem; align-items:center; padding:.5rem .7rem; border-radius:16px; background:var(--surface); border:1px solid var(--line); font-size:.92rem; line-height:1.35; color:var(--muted)}
+.passos b{display:block; color:var(--floresta); font-size:1rem}
+.passos svg{width:46px; height:46px; padding:6px; border-radius:50%; background:var(--mata)}
+.contagem{width:100%; max-width:220px; height:6px; border-radius:99px; background:var(--line); overflow:hidden}
+.contagem span{display:block; height:100%; width:100%; background:var(--amarelo); transform-origin:left; transform:scaleX(0)}
+.contagem span.correndo{transform:scaleX(1); transition:transform linear}
+.prox-tempo{font-size:.88rem}
+.link-mini{border:0; background:none; padding:.2rem; color:var(--floresta); font:500 .9rem var(--body); text-decoration:underline; cursor:pointer}
+
 /* Celular: ao jogar, o palco ocupa a tela toda e o dedo não rola a página */
 .btn-sair{position:absolute; top:10px; right:10px; z-index:6; display:none}
 html.tela-cheia, html.tela-cheia body{overflow:hidden; overscroll-behavior:none; height:100%}
@@ -213,6 +229,27 @@ html.tela-cheia .btn-sair{display:flex}
         <p>O voo da Aliança sai daqui a pouco. Arraste o dedo ou mova o mouse para guiar a Lia até o avião.</p>
         <button class="botao" id="btn-jogar" type="button" disabled>Carregando a Lia…</button>
         <p id="recorde-inicio"></p>
+      </div>
+
+      <div class="tela tela-prox" id="tela-proxima" hidden>
+        <img src="img/expr-comemorando.jpg" alt="A Lia comemorando">
+        <div class="prox-topo">Chegou a tempo! <span id="prox-pontos">0</span> pontos</div>
+        <h2>Agora é a Fase 2!</h2>
+        <p class="prox-intro">A Lia vai voar junto com o avião da Aliança, lá no alto, até a aldeia. Olha só como é:</p>
+        <ol class="passos">
+          <li><svg viewBox="0 6 44 34" aria-hidden="true"><g transform="translate(0 10)"><path d="M3 13 Q3 9.5 9 9.5 H33 Q39 9.8 40.5 13 Q39 16 33 16 H9 Q3 16 3 13 Z" fill="#F4F2EC" stroke="#8E9499" stroke-width=".9"/><rect x="7" y="12.2" width="28" height="1.6" fill="#984D26"/><rect x="15" y="6.6" width="15" height="2.4" rx="1.2" fill="#F4F2EC" stroke="#C9C4B6" stroke-width=".6"/><rect x="41" y="7" width="1.4" height="12" rx=".7" fill="#22282C"/><path d="M5 8 L2 2.5 H6.5 L12 9 Z" fill="#F4F2EC" stroke="#C9C4B6" stroke-width=".6"/></g><path d="M2 32h10M4 36h12M1 28h7" stroke="#6FB2E6" stroke-width="2" stroke-linecap="round"/></svg>
+            <span><b>Siga o avião</b>Voe dentro do ventinho branco que sai dele. Assim a Lia fica bem mais rápida!</span></li>
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><rect x="7" y="13" width="30" height="22" rx="3" fill="#FFFFFF" stroke="#C9C4B6"/><rect x="18" y="9" width="8" height="5" rx="1.5" fill="none" stroke="#8E9499" stroke-width="2"/><path d="M22 17v14M15 24h14" stroke="#E23B32" stroke-width="4.5"/></svg>
+            <span><b>Pegue os pacotes</b>Remédios, cadernos e Bíblias caíram do avião. Cada um vale ponto!</span></li>
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="#5B6875"><circle cx="15" cy="21" r="8"/><circle cx="25" cy="17" r="9.5"/><circle cx="33" cy="23" r="6.5"/><rect x="15" y="21" width="18" height="8.5"/></g><path d="M16 33l-2 5M23 33l-2 5M30 33l-2 5" stroke="#6FB2E6" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span><b>Desvie no caminho</b>Nuvem escura molha a Lia. E cuidado com os morros de pedra e as árvores gigantes!</span></li>
+          <li><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 34 L22 22 L36 34 Z" fill="#C9A55A"/><rect x="12" y="34" width="20" height="5" fill="#A87A4E"/><circle cx="33" cy="11" r="6" fill="#F3B23E"/><path d="M6 14l3 3M6 8l5 1" stroke="#984D26" stroke-width="2" stroke-linecap="round"/></svg>
+            <span><b>Chegue antes da chuva</b>A chuva vem atrás de vocês. Voe rápido até a aldeia, onde as crianças estão esperando!</span></li>
+        </ol>
+        <a class="botao" id="btn-fase2" href="jogo3d-fase2.html?auto">Bora pra Fase 2!</a>
+        <div class="contagem" aria-hidden="true"><span id="prox-barra"></span></div>
+        <p class="prox-tempo" id="prox-tempo" aria-live="polite">A Fase 2 começa sozinha em 20 segundos</p>
+        <button class="link-mini" id="btn-ficar" type="button">Jogar a Fase 1 de novo</button>
       </div>
 
       <div class="tela" id="tela-fim" hidden>
@@ -1042,6 +1079,7 @@ function comecar(){
   if (!modeloPronto) return;
   ligarSom(); volumeMusica(0.45);
   reiniciar(); estado = 'jogando'; moedas = 0; atualizarPainel();
+  pararContagem(); telaProxima.hidden = true;
   telaInicio.hidden = true; telaFim.hidden = true; placar.hidden = false; relogio.hidden = false; trilha.hidden = false;
   const r = palco.getBoundingClientRect();
   if (r.top < 60 || r.bottom > window.innerHeight) palco.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1183,8 +1221,29 @@ function fimDeJogo(chegou){
   document.getElementById('fim-extra').textContent = chegou ? 'Sobraram ' + Math.ceil(restante) + ' s no relógio: +' + bonus + ' pontos' : 'Faltavam ' + Math.ceil(Math.max(0, DIST_HANGAR - percorrido)) + ' m até o hangar';
   document.getElementById('fim-pontos').textContent = pontos;
   document.getElementById('fim-recorde').textContent = recorde;
-  setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, chegou ? 3000 : 900);
+  if (chegou) setTimeout(mostrarProxima, 3000);
+  else setTimeout(() => { telaFim.hidden = false; document.getElementById('btn-denovo').focus(); }, 900);
 }
+// ---------- Entre as fases: explicação da fase 2 e contagem até ela começar sozinha ----------
+const telaProxima = document.getElementById('tela-proxima'), proxTempo = document.getElementById('prox-tempo'), proxBarra = document.getElementById('prox-barra');
+const ESPERA_FASE2 = 20;
+let contagemFase2 = null;
+function pararContagem(){ clearInterval(contagemFase2); contagemFase2 = null; proxBarra.classList.remove('correndo'); proxBarra.style.transitionDuration = ''; }
+function mostrarProxima(){
+  if (estado !== 'chegou') return;
+  document.getElementById('prox-pontos').textContent = pontos;
+  telaProxima.hidden = false; telaProxima.scrollTop = 0; document.getElementById('btn-fase2').focus({ preventScroll: true });
+  let falta = ESPERA_FASE2;
+  proxTempo.textContent = 'A Fase 2 começa sozinha em ' + falta + ' segundos';
+  proxBarra.style.transitionDuration = ESPERA_FASE2 + 's'; void proxBarra.offsetWidth; proxBarra.classList.add('correndo');
+  contagemFase2 = setInterval(() => {
+    falta--;
+    proxTempo.textContent = falta > 1 ? 'A Fase 2 começa sozinha em ' + falta + ' segundos' : falta === 1 ? 'A Fase 2 começa em 1 segundo' : 'Lá vamos nós!';
+    if (falta <= 0) { pararContagem(); location.href = 'jogo3d-fase2.html?auto'; }
+  }, 1000);
+}
+document.getElementById('btn-ficar').addEventListener('click', () => { pararContagem(); telaProxima.hidden = true; telaFim.hidden = false; document.getElementById('btn-denovo').focus(); });
+document.getElementById('btn-fase2').addEventListener('click', pararContagem);
 function ganhar(q){ pontos += q; placar.textContent = pontos; }
 
 // ---------- Atualizar ----------
